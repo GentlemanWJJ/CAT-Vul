@@ -14,7 +14,7 @@ class TextCNN(nn.Module):
     
     def __init__(self, roberta, dim_channel, kernel_wins, dropout_rate, num_class, args):
         super(TextCNN, self).__init__()
-        self.roberta = roberta
+        self.roberta = roberta#codebert model
         self.args = args
         emb_dim = roberta.config.hidden_size
         # Convolutional Layers with different window size kernels
