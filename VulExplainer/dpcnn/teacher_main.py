@@ -6,13 +6,14 @@ import pickle
 import random
 import numpy as np
 import torch
+import json
 from torch.utils.data import DataLoader, Dataset, SequentialSampler, RandomSampler
 from transformers import ( get_linear_schedule_with_warmup, RobertaTokenizer, RobertaModel)
 from torch.optim import AdamW
 
 from tqdm import tqdm
-from textcnn_model import TextCNN
 from teacher_model import CNNTeacherModel
+from model import FusionModel
 import pandas as pd
 # metrics
 from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score
@@ -33,7 +34,7 @@ class InputFeatures(object):
 
 
 class TextDataset(Dataset):
-    def __init__(self, tokenizer, args, cwe_label_map, group_label_map, file_type="train"):
+    def __init__(self, tokenizer, args, cwe_label_map, group_label_map, file_type="train",dataset="diversevul"):
         if file_type == "train":
             file_path = args.train_data_file
         elif file_type == "eval":
@@ -41,26 +42,22 @@ class TextDataset(Dataset):
         elif file_type == "test":
             file_path = args.test_data_file
         self.examples = []
-        df = pd.read_csv(file_path)
-        funcs = df["func_before"].tolist()
-        labels = df["CWE ID"].tolist()
-        groups = df["cwe_abstract_group"].tolist()
+        if dataset=="bigvul":
+            df = pd.read_csv(file_path)
+            funcs = df["func_before"].tolist()
+            labels = df["CWE ID"].tolist()
+            groups = df["cwe_abstract_group"].tolist()
+        elif dataset=="diversevul":
+            df = pd.read_json(file_path)
+            funcs = df["func"].tolist()
+            labels = df["cwe"].tolist()
         for i in tqdm(range(len(funcs))):
             label = cwe_label_map[labels[i]][1]
             group_label = 0
-            # group_label = group_label_map[groups[i]]
-            # count label freq if it's training data
-            if file_type == "train":
-                cwe_label_map[labels[i]][2] += 1
             self.examples.append(convert_examples_to_features(funcs[i], label, group_label, tokenizer, args))
         if file_type == "train":
             self.cwe_label_map = cwe_label_map
-            for example in self.examples[:3]:
-                logger.info("*** Example ***")
-                logger.info("label: {}".format(example.label))
-                logger.info("group: {}".format(example.group))
-                logger.info("input_tokens: {}".format([x.replace('\u0120','_') for x in example.input_tokens]))
-                logger.info("input_ids: {}".format(' '.join(map(str, example.input_ids))))
+
 
     def __len__(self):
         return len(self.examples)
@@ -152,7 +149,7 @@ def train(args, train_dataset, model, tokenizer, eval_dataset, cwe_label_map):
         for step, batch in enumerate(bar):
             (input_ids, labels, groups) = [x.to(args.device) for x in batch]            
             model.train()
-            loss = model(input_ids=input_ids, groups=groups, labels=labels)
+            loss = model(input_ids=input_ids,labels=labels)
             if args.n_gpu > 1:
                 loss = loss.mean()
             if args.gradient_accumulation_steps > 1:
@@ -180,8 +177,8 @@ def train(args, train_dataset, model, tokenizer, eval_dataset, cwe_label_map):
                     results = evaluate(args, model, tokenizer, eval_dataset, eval_when_training=True)    
                     
                     # Save model checkpoint
-                    if results['eval_accuracy']>best_acc:
-                        best_acc=results['eval_accuracy']
+                    if results['eval_acc']>best_acc:
+                        best_acc=results['eval_acc']
                         logger.info("  "+"*"*20)  
                         logger.info("  Best Acc:%s",round(best_acc,4))
                         logger.info("  "+"*"*20)                          
@@ -214,7 +211,7 @@ def evaluate(args, model, tokenizer, eval_dataset, eval_when_training=False):
     for batch in eval_dataloader:
         (input_ids, labels, groups) = [x.to(args.device) for x in batch]            
         with torch.no_grad():
-            prob = model(input_ids=input_ids, groups=groups, labels=labels, return_prob=True)
+            prob = model(input_ids=input_ids,labels=None)
             y_preds += list((np.argmax(prob.cpu().numpy(), axis=1)))
             y_trues += list((np.argmax(labels.cpu().numpy(), axis=1)))    
     # calculate scores
@@ -223,7 +220,7 @@ def evaluate(args, model, tokenizer, eval_dataset, eval_when_training=False):
     recall = recall_score(y_trues, y_preds, average="weighted")
     f1 = f1_score(y_trues, y_preds, average="weighted")
     result = {
-        "eval_accuracy": float(acc),
+        "eval_acc": float(acc),
         "eval_precision": float(precision),
         "eval_recall": float(recall),
         "eval_f1": float(f1),
@@ -255,7 +252,7 @@ def test(args, model, tokenizer, test_dataset):
     for batch in test_dataloader:
         (input_ids, labels, groups) = [x.to(args.device) for x in batch]            
         with torch.no_grad():
-            prob = model(input_ids=input_ids, groups=groups, labels=labels, return_prob=True)
+            prob = model(input_ids=input_ids,labels=None)
             y_preds += list((np.argmax(prob.cpu().numpy(), axis=1)))
             y_trues += list((np.argmax(labels.cpu().numpy(), axis=1)))
     # calculate scores
@@ -281,8 +278,9 @@ def test(args, model, tokenizer, test_dataset):
 def main():
     parser = argparse.ArgumentParser()
     ## Required parameters
-    parser.add_argument("--train_data_file", default=None, type=str,
-                        help="The input training data file (a csv file).")
+    parser.add_argument("--train_data_file", default=None, type=str)
+    parser.add_argument("--eval_data_file", default=None, type=str)
+    parser.add_argument("--test_data_file", default=None, type=str)
     parser.add_argument("--output_dir", default=None, type=str,
                         help="The output directory where the model predictions and checkpoints will be written.")
     parser.add_argument("--use_logit_adjustment", action='store_true', default=False,
@@ -298,10 +296,7 @@ def main():
                         help="Optional input sequence length after tokenization."
                              "The training dataset will be truncated in block of this size for training."
                              "Default to the model max input length for single sentence inputs (take into account special tokens).")
-    parser.add_argument("--eval_data_file", default=None, type=str,
-                        help="An optional input evaluation data file to evaluate the perplexity on (a text file).")
-    parser.add_argument("--test_data_file", default=None, type=str,
-                        help="An optional input evaluation data file to evaluate the perplexity on (a text file).")
+
     parser.add_argument("--model_name", default="model.bin", type=str,
                         help="Saved model name.")
     parser.add_argument("--model_name_or_path", default=None, type=str,
@@ -312,9 +307,7 @@ def main():
                         help="Whether to use non-pretrained model.")
     parser.add_argument("--tokenizer_name", default="", type=str,
                         help="Optional pretrained tokenizer name or path if not the same as model_name_or_path")
-    parser.add_argument("--code_length", default=256, type=int,
-                        help="Optional Code input sequence length after tokenization.") 
-
+    parser.add_argument("--dataset", default="diversevul", type=str)
     parser.add_argument("--do_train", action='store_true',
                         help="Whether to run training.")
     parser.add_argument("--do_eval", action='store_true',
@@ -351,6 +344,18 @@ def main():
                         help="random seed for initialization")
     parser.add_argument('--epochs', type=int, default=1,
                         help="training epochs")
+    parser.add_argument("--hidden_size", default=256, type=int, help="hidden size.")
+    parser.add_argument("--num_GNN_layers", default=2, type=int, help="num GNN layers.")
+    parser.add_argument(
+        "--att_op",
+        default="mul",
+        type=str,
+        help="using attention operation for attention: mul, sum, concat",
+    )
+    parser.add_argument(
+        "--window_size", default=3, type=int, help="window_size to build graph"
+    )
+
     args = parser.parse_args()
     # Setup CUDA, GPU
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -371,24 +376,58 @@ def main():
     tokenizer.dis_token = "<dis>"
     codebert = RobertaModel.from_pretrained(args.model_name_or_path)
     codebert.resize_token_embeddings(len(tokenizer))
-    cnn_model = TextCNN(roberta=codebert, 
-                        tokenizer=tokenizer,
-                        dim_channel=100, 
-                        kernel_wins=[3,4,5],
-                        dropout_rate=0.1, 
-                        num_class=len(cwe_label_map),
-                        args=args)
-    model = CNNTeacherModel(shared_model=cnn_model,
-                            tokenizer=tokenizer,
-                            num_labels=len(cwe_label_map),
-                            args=args,
-                            hidden_size=300)
+    # # 初始化混合特征提取器
+    # hybrid_model = HybridCNNBiLSTM(
+    #     roberta=codebert,
+    #     tokenizer=tokenizer,
+    #     dim_channel=100,  # 与原CNN保持一致
+    #     kernel_wins=[3,4,5],  # 与原CNN保持一致
+    #     lstm_hidden_size=150,  # LSTM隐藏层维度（双向输出为300）
+    #     dropout_rate=0.1,
+    #     num_class=len(cwe_label_map),
+    #     args=args
+    # )
 
+    # # 初始化教师模型（注意hidden_size需与混合模型的fusion_dim一致）
+    # # fusion_dim = 3*100（CNN） + 2*150（BiLSTM）= 600
+    # model = CNNTeacherModel(
+    #     shared_model=hybrid_model,
+    #     tokenizer=tokenizer,
+    #     num_labels=len(cwe_label_map),
+    #     args=args,
+    #     hidden_size=600  # 必须等于混合模型的fusion_dim
+    # )
+    # cnn_model = TextCNN(roberta=codebert,
+    #                     tokenizer=tokenizer,
+    #                     dim_channel=100,
+    #                     kernel_wins=[3,4,5],
+    #                     dropout_rate=0.1,
+    #                     num_class=len(cwe_label_map),
+    #                     args=args)
+    # model = CNNTeacherModel(shared_model=cnn_model,
+    #                         tokenizer=tokenizer,
+    #                         num_labels=len(cwe_label_map),
+    #                         args=args,
+    #                         hidden_size=300)
+
+    model=FusionModel(
+        encoder=codebert,
+        tokenizer=tokenizer,
+        args=args,
+        num_class=len(cwe_label_map)
+    )
     logger.info("Training/evaluation parameters %s", args)
     # Training
     if args.do_train:
-        train_dataset = TextDataset(tokenizer, args, cwe_label_map, group_label_map, file_type='train')
-        eval_dataset = TextDataset(tokenizer, args, cwe_label_map, group_label_map, file_type='eval')
+        train_dataset = TextDataset(tokenizer, args, cwe_label_map, group_label_map, file_type='train',dataset=args.dataset)
+        eval_dataset = TextDataset(
+            tokenizer,
+            args,
+            cwe_label_map,
+            group_label_map,
+            file_type="eval",
+            dataset=args.dataset
+        )
         train(args, train_dataset, model, tokenizer, eval_dataset, train_dataset.cwe_label_map)
     # Evaluation
     results = {}
@@ -397,7 +436,14 @@ def main():
         output_dir = os.path.join(args.output_dir, '{}'.format(checkpoint_prefix))  
         model.load_state_dict(torch.load(output_dir, map_location=args.device))
         model.to(args.device)
-        test_dataset = TextDataset(tokenizer, args, cwe_label_map, group_label_map, file_type='test')
+        test_dataset = TextDataset(
+            tokenizer,
+            args,
+            cwe_label_map,
+            group_label_map,
+            file_type="test",
+            dataset=args.dataset
+        )
         y_trues, y_preds = test(args, model, tokenizer, test_dataset)
     return results
 

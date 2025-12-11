@@ -6,13 +6,17 @@ python teacher_main.py \
     --train_data_file=../../data/big_vul/train.csv \
     --eval_data_file=../../data/big_vul/val.csv \
     --test_data_file=../../data/big_vul/test.csv \
+    --dataset=bigvul \
     --do_train \
     --do_test \
     --block_size 512 \
-    --epochs 10 \
-    --train_batch_size 128 \
-    --eval_batch_size 128 \
+    --epochs 20 \
+    --train_batch_size 64 \
+    --eval_batch_size 64 \
     --learning_rate 5e-3 \
     --max_grad_norm 1.0 \
     --evaluate_during_training \
+    --hidden_size 256 \
+    --num_GNN_layers 2 \
+    --window_size 3 \
     --seed 123456  2>&1 | tee train_cnn_teacher.log
