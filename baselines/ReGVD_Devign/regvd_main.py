@@ -317,6 +317,7 @@ def test(args, model, tokenizer, test_dataset, best_threshold=0.5):
     logger.info("***** Test results *****")
     for key in sorted(result.keys()):
         logger.info("  %s = %s", key, str(round(result[key],4)))
+    
     return y_trues, y_preds
 
 def main():

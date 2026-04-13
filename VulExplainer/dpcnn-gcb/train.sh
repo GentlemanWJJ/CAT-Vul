@@ -7,15 +7,15 @@ python main.py \
     --eval_data_file=../../data/bigvul/val.json \
     --test_data_file=../../data/bigvul/test.json \
     --dataset=json \
-    --data_type=vul \
-    --do_train \
+    --data_type=cwe \
+    --do_test \
     --block_size 512 \
-    --epochs 10 \
+    --epochs 30 \
     --train_batch_size 128 \
     --eval_batch_size 128 \
     --learning_rate 2e-3 \
     --max_grad_norm 1.0 \
     --evaluate_during_training \
     --hidden_size 256 \
-    --early_stopping_patience 5 \
+    --early_stopping_patience 10 \
     --seed 123456  2>&1 | tee train.log

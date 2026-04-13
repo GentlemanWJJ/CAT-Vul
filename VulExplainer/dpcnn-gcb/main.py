@@ -19,6 +19,8 @@ import pandas as pd
 from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score
 from tree_sitter import Language, Parser
 from parser import DFG_csharp
+from sklearn.metrics import confusion_matrix
+import os
 from parser import (
     remove_comments_and_docstrings,
     tree_to_token_index,
@@ -46,41 +48,41 @@ cwe_map = {
     "CWE-77": [
         0,
         "Improper Neutralization of Special Elements used in a Command ('Command Injection')",
-        "variant",
-        [0, 0, 1, 0, 0, 0],
+        "class",
+        [0, 1, 0, 0, 0, 0],
     ],
-    "CWE-20": [1, "Improper Input Validation", "base", [0, 0, 0, 1, 0, 0]],
-    "CWE-682": [2, "Incorrect Calculation", "base", [0, 0, 0, 1, 0, 0]],
+    "CWE-20": [1, "Improper Input Validation", "class", [0, 1, 0, 0, 0, 0]],
+    "CWE-682": [2, "Incorrect Calculation", "pillar", [0, 0, 0, 0, 0, 1]],
     "CWE-78": [
         3,
         "Improper Neutralization of Special Elements used in an OS Command ('OS Command Injection')",
-        "variant",
-        [0, 0, 1, 0, 0, 0],
+        "base",
+        [0, 0, 0, 1, 0, 0],
     ],
     "CWE-362": [
         4,
         "Concurrent Execution using Shared Resource with Improper Synchronization ('Race Condition')",
-        "base",
-        [0, 0, 0, 1, 0, 0],
+        "class",
+        [0, 1, 0, 0, 0, 0],
     ],
     "CWE-754": [
         5,
         "Improper Check for Unusual or Exceptional Conditions",
-        "base",
-        [0, 0, 0, 1, 0, 0],
+        "class",
+        [0, 1, 0, 0, 0, 0],
     ],
     "CWE-476": [6, "NULL Pointer Dereference", "base", [0, 0, 0, 1, 0, 0]],
-    "CWE-287": [7, "Improper Authentication", "base", [0, 0, 0, 1, 0, 0]],
-    "CWE-269": [8, "Improper Privilege Management", "base", [0, 0, 0, 1, 0, 0]],
+    "CWE-287": [7, "Improper Authentication", "class", [0, 1, 0, 0, 0, 0]],
+    "CWE-269": [8, "Improper Privilege Management", "class", [0, 1, 0, 0, 0, 0]],
     "CWE-59": [
         9,
         "Improper Link Resolution Before File Access ('Link Following')",
         "base",
         [0, 0, 0, 1, 0, 0],
     ],
-    "CWE-18": [10, "Improper Sanitization of Filename", "variant", [0, 0, 1, 0, 0, 0]],
-    "CWE-264": [11, "Improper Access Control", "base", [0, 0, 0, 1, 0, 0]],
-    "CWE-416": [12, "Use After Free", "base", [0, 0, 0, 1, 0, 0]],
+    "CWE-18": [10, "Improper Sanitization of Filename", "category", [1, 0, 0, 0, 0, 0]],
+    "CWE-264": [11, "Improper Access Control", "category", [1, 0, 0, 0, 0, 0]],
+    "CWE-416": [12, "Use After Free", "variant", [0, 0, 1, 0, 0, 0]],
     "CWE-79": [
         13,
         "Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting')",
@@ -96,24 +98,24 @@ cwe_map = {
         "base",
         [0, 0, 0, 1, 0, 0],
     ],
-    "CWE-285": [18, "Improper Authorization", "base", [0, 0, 0, 1, 0, 0]],
+    "CWE-285": [18, "Improper Authorization", "class", [0, 1, 0, 0, 0, 0]],
     "CWE-404": [
         19,
         "Improper Resource Shutdown or Release",
-        "base",
-        [0, 0, 0, 1, 0, 0],
+        "class",
+        [0, 1, 0, 0, 0, 0],
     ],
-    "CWE-189": [20, "Numeric Errors", "deprecated", [0, 0, 0, 0, 1, 0]],
-    "CWE-369": [21, "Divide By Zero", "variant", [0, 0, 1, 0, 0, 0]],
-    "CWE-674": [22, "Uncontrolled Recursion", "variant", [0, 0, 1, 0, 0, 0]],
+    "CWE-189": [20, "Numeric Errors", "category", [1, 0, 0, 0, 0, 0]],
+    "CWE-369": [21, "Divide By Zero", "base", [0, 0, 0, 1, 0, 0]],
+    "CWE-674": [22, "Uncontrolled Recursion", "class", [0, 1, 0, 0, 0, 0]],
     "CWE-190": [23, "Integer Overflow or Wraparound", "base", [0, 0, 0, 1, 0, 0]],
-    "CWE-415": [24, "Double Free", "base", [0, 0, 0, 1, 0, 0]],
-    "CWE-835": [25, "Infinite Loop", "variant", [0, 0, 1, 0, 0, 0]],
+    "CWE-415": [24, "Double Free", "variant", [0, 0, 1, 0, 0, 0]],
+    "CWE-835": [25, "Infinite Loop", "base", [0, 0, 0, 1, 0, 0]],
     "CWE-17": [
         26,
         "Improper Handling of Multiple Inputs to a Function",
-        "deprecated",
-        [0, 0, 0, 0, 1, 0],
+        "category",
+        [1, 0, 0, 0, 0, 0],
     ],
     "CWE-134": [
         27,
@@ -121,9 +123,9 @@ cwe_map = {
         "base",
         [0, 0, 0, 1, 0, 0],
     ],
-    "CWE-19": [28, "Improper Input Handling", "deprecated", [0, 0, 0, 0, 1, 0]],
-    "CWE-254": [29, "Security Features Bypass", "base", [0, 0, 0, 1, 0, 0]],
-    "CWE-704": [30, "Incorrect Type Conversion or Cast", "base", [0, 0, 0, 1, 0, 0]],
+    "CWE-19": [28, "Improper Input Handling", "category", [1, 0, 0, 0, 0, 0]],
+    "CWE-254": [29, "Security Features Bypass", "category", [1, 0, 0, 0, 0, 0]],
+    "CWE-704": [30, "Incorrect Type Conversion or Cast", "class", [0, 1, 0, 0, 0, 0]],
     "CWE-732": [
         31,
         "Incorrect Permission Assignment for Critical Resource",
@@ -494,7 +496,7 @@ def train(args, train_dataset, model, tokenizer, eval_dataset, cwe_label_map):
 
                     # Early stopping logic
                     cur_acc = results.get(early_stopping_metric, 0)
-                    if cur_acc != best_acc:
+                    if cur_acc >= best_acc:
                         best_acc = cur_acc
                         patience_counter = 0
                         logger.info("  "+"*"*20)  
@@ -550,9 +552,9 @@ def evaluate(args, model, tokenizer, eval_dataset, eval_when_training=False):
             y_trues += list((np.argmax(labels.cpu().numpy(), axis=1)))    
     # calculate scores
     acc = accuracy_score(y_trues, y_preds)
-    precision = precision_score(y_trues, y_preds, average="weighted")
-    recall = recall_score(y_trues, y_preds, average="weighted")
-    f1 = f1_score(y_trues, y_preds, average="weighted")
+    precision = precision_score(y_trues, y_preds, average="macro")
+    recall = recall_score(y_trues, y_preds, average="macro")
+    f1 = f1_score(y_trues, y_preds, average="macro")
     result = {
         "eval_acc": float(acc),
         "eval_precision": float(precision),
@@ -598,20 +600,33 @@ def test(args, model, tokenizer, test_dataset):
             y_preds += list((np.argmax(prob.cpu().numpy(), axis=1)))
             y_trues += list((np.argmax(labels.cpu().numpy(), axis=1)))
     # calculate scores
-    acc = accuracy_score(y_trues, y_preds)
-    precision = precision_score(y_trues, y_preds, average='weighted')
-    recall = recall_score(y_trues, y_preds, average='weighted')
-    f1 = f1_score(y_trues, y_preds, average='weighted')
+
+    test_acc = round(float(accuracy_score(y_trues, y_preds)), 4)
+    test_precision = round(float(precision_score(y_trues, y_preds, average='macro')), 4)
+    test_recall = round(float(recall_score(y_trues, y_preds, average='macro')), 4)
+    test_f1 = round(float(f1_score(y_trues, y_preds, average='weighted')), 4)
     result = {
-        "test_accuracy": float(acc),
-        "test_precision": float(precision),
-        "test_recall": float(recall),
-        "test_f1": float(f1),
+        "test_accuracy": test_acc,
+        "test_precision": test_precision,
+        "test_recall": test_recall,
+        "test_f1": test_f1,
     }
 
     logger.info("***** Test results *****")
     for key in sorted(result.keys()):
         logger.info("  %s = %s", key, str(round(result[key],4)))
+
+    # # 输出混淆矩阵
+    # cm = confusion_matrix(y_trues, y_preds)
+    # logger.info("***** Confusion Matrix *****")
+    # logger.info("\n%s", cm)
+    
+    # # 可选：保存混淆矩阵到文件
+    # cm_output_path = os.path.join(args.output_dir, "confusion_matrix.txt")
+    # with open(cm_output_path, "w") as f:
+    #     f.write("Confusion Matrix:\n")
+    #     f.write(str(cm))
+    # logger.info("Confusion matrix saved to %s", cm_output_path)
 
     return y_trues, y_preds
 
@@ -701,7 +716,7 @@ def main():
     parser.add_argument("--data_type", default="cwe", type=str, help="cwe or vul")
     args = parser.parse_args()
     # Setup CUDA, GPU
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    device = torch.device("cuda:1" if torch.cuda.is_available() else "cpu")
     args.n_gpu = 1
     args.device = device
 
@@ -714,9 +729,6 @@ def main():
     # Set seed
     set_seed(args)
     tokenizer = RobertaTokenizer.from_pretrained(args.tokenizer_name)
-    tokenizer.add_tokens(["<dis>"])
-    tokenizer.dis_token_id = tokenizer.encode("<dis>", add_special_tokens=False)[0]
-    tokenizer.dis_token = "<dis>"
     codebert = RobertaModel.from_pretrained(args.model_name_or_path)
     codebert.resize_token_embeddings(len(tokenizer))
 

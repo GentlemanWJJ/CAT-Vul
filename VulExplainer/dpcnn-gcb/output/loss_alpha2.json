@@ -1,0 +1,40 @@
+{
+  "best_score": 0.7781857018890594,
+  "best_params": {
+    "loss_alpha": 1.0
+  },
+  "all_results": {
+    "{'loss_alpha': 1.0}": {
+      "test_acc": 0.7781857018890594,
+      "test_precision": 0.7764593780606064,
+      "test_recall": 0.7444199398025954,
+      "test_f1": 0.7575251345159426
+    },
+    "{'loss_alpha': 0.95}": {
+      "test_acc": 0.7701755557038916,
+      "test_precision": 0.7829753880713952,
+      "test_recall": 0.7257511364833147,
+      "test_f1": 0.7502944732692675
+    },
+    "{'loss_alpha': 0.9}": {
+      "test_acc": 0.7799879847807223,
+      "test_precision": 0.7704527989708881,
+      "test_recall": 0.7363077069976426,
+      "test_f1": 0.7504895580800242
+    },
+    "{'loss_alpha': 0.85}": {
+      "test_acc": 0.7746478873239436,
+      "test_precision": 0.7642866866683867,
+      "test_recall": 0.7333219899107452,
+      "test_f1": 0.7464492343303558
+    },
+    "{'loss_alpha': 0.8}": {
+      "test_acc": 0.7763834189973967,
+      "test_precision": 0.7620483843248311,
+      "test_recall": 0.7145880635787712,
+      "test_f1": 0.7353739332395826
+    }
+  },
+  "current_combination": 5,
+  "total_combinations": 5
+}

@@ -13,11 +13,16 @@ class Model(nn.Module):
         self.tokenizer = tokenizer
         self.args = args
         self.emb_dim = encoder.config.hidden_size
-        self.dim_channel=256
-        self.epsilon = 1e-4  # FGSM扰动系数
-        self.lambda_fgsm = 0.1  # 对抗训练损失权重
+        self.dim_channel=getattr(args, "hidden_size", 256)  
+        self.epsilon = getattr(args, "epsilon", 5e-5)  # FGSM扰动系数
+        self.lambda_fgsm = getattr(args, "lambda_fgsm", 0.1)  # 对抗训练损失权重
         self.tau = getattr(args, "contrastive_tau", 0.1)  # 对比学习温度系数τ
-        self.alpha = getattr(args, "loss_alpha", 0.9)  
+        self.alpha = getattr(args, "loss_alpha", 0.1)   # 层次分类损失权重α
+        # self.dim_channel=args.hidden_size
+        # self.epsilon = args.epsilon  # FGSM扰动系数
+        # self.lambda_fgsm = args.lambda_fgsm  # 对抗训练损失权重
+        # self.tau = args.contrastive_tau
+        # self.alpha = args.loss_alpha   # 层次分类损失权重α
         self.conv_region = nn.Conv2d(1, self.dim_channel, (3, self.emb_dim), stride=1)
         self.conv = nn.Conv2d(self.dim_channel, self.dim_channel, (3, 1), stride=1)
         self.max_pool = nn.MaxPool2d(kernel_size=(3, 1), stride=2)
@@ -165,7 +170,8 @@ class Model(nn.Module):
         if hierarchical:
             group_logits = self.fc_groups(features)
             groups_loss = loss_fct(group_logits, groups.argmax(-1))
-            loss = self.alpha * loss + (1 - self.alpha) * groups_loss
+            # loss = self.alpha * loss + (1.0 - self.alpha) * groups_loss
+            loss = self.alpha * groups_loss + (1.0 - self.alpha) * loss
         if not contrastive:
             return loss
 
@@ -185,7 +191,8 @@ class Model(nn.Module):
         if hierarchical:
             adv_groups_logits = self.fc_groups(adv_features)
             groups_loss_adv = loss_fct(adv_groups_logits, groups.argmax(-1))
-            loss_adv = self.alpha * loss_adv + (1 - self.alpha) * groups_loss_adv
+            # loss_adv = self.alpha * loss_adv + (1.0 - self.alpha) * groups_loss_adv
+            loss_adv = self.alpha * groups_loss_adv + (1.0 - self.alpha) * loss_adv
             loss_ctr = self.InfoNCE(features, adv_features, group_ids=groups)
         else:   
             loss_ctr = self.InfoNCE(features, adv_features)
