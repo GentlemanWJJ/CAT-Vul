@@ -1,16 +1,17 @@
 python codebert_main.py \
     --output_dir=./saved_models \
     --model_name=model.bin \
-    --tokenizer_name=microsoft/unixcoder-base \
-    --model_name_or_path=microsoft/unixcoder-base \
-    --train_data_file=../../data/megavul/train.json \
-    --eval_data_file=../../data/megavul/val.json \
-    --test_data_file=../../data/megavul/test.json \
+    --tokenizer_name=microsoft/codebert-base \
+    --model_name_or_path=microsoft/codebert-base \
+    --train_data_file=../../data/bigvul/train.json \
+    --eval_data_file=../../data/bigvul/val.json \
+    --test_data_file=../../data/bigvul/test.json \
     --dataset=json \
-    --data_type=vul \
+    --data_type=cwe \
+    --do_train \
     --do_test \
     --block_size 512 \
-    --epochs 10 \
+    --epochs 20 \
     --train_batch_size 32 \
     --eval_batch_size 32 \
     --learning_rate 1e-4 \

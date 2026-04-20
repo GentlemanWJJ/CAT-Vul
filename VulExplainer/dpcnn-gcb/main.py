@@ -214,21 +214,15 @@ class TextDataset(Dataset):
         elif file_type == "test":
             file_path = args.test_data_file
         self.examples = []
-        if dataset=="csv":
-            df = pd.read_csv(file_path)
-            funcs = df["func_before"].tolist()
-            labels = df["CWE ID"].tolist()
-            groups = df["cwe_abstract_group"].tolist()
-        elif dataset == "json":
-            df = pd.read_json(file_path)
-            funcs = df["func"].tolist()
+        df = pd.read_json(file_path)
+        funcs = df["func"].tolist()
+        if args.data_type == "cwe":
             cwe_labels = df["cwe"].tolist()
-            vul_labels = df["vul"].tolist()
             groups = [cwe_map[cwe][3] for cwe in cwe_labels]
+            label = [cwe_label_map[cwe][1] for cwe in cwe_labels]
         if args.data_type == "vul":
-                label = [[1,0] if l == 1 else [0,1] for l in vul_labels]
-        elif args.data_type == "cwe":
-                label = [cwe_label_map[cwe][1] for cwe in cwe_labels]
+            vul_labels = df["vul"].tolist()
+            label = [[1,0] if l == 1 else [0,1] for l in vul_labels]
         self.examples = convert_examples_to_features(
             funcs, label, groups, tokenizer, args
         )
@@ -716,7 +710,7 @@ def main():
     parser.add_argument("--data_type", default="cwe", type=str, help="cwe or vul")
     args = parser.parse_args()
     # Setup CUDA, GPU
-    device = torch.device("cuda:1" if torch.cuda.is_available() else "cpu")
+    device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
     args.n_gpu = 1
     args.device = device
 

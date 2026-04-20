@@ -1,0 +1,702 @@
+[
+  {
+    "code": "void exit_creds(struct task_struct *tsk)\n{\n\tstruct cred *cred;\n\n\tkdebug(\"exit_creds(%u,%p,%p,{%d,%d})\", tsk->pid, tsk->real_cred, tsk->cred,\n\t       atomic_read(&tsk->cred->usage),\n\t       read_cred_subscribers(tsk->cred));\n\n\tcred = (struct cred *) tsk->real_cred;\n\ttsk->real_cred = NULL;\n\tvalidate_creds(cred);\n\talter_cred_subscribers(cred, -1);\n\tput_cred(cred);\n\n\tcred = (struct cred *) tsk->cred;\n\ttsk->cred = NULL;\n\tvalidate_creds(cred);\n\talter_cred_subscribers(cred, -1);\n\tput_cred(cred);\n\n\tcred = (struct cred *) tsk->replacement_session_keyring;\n\tif (cred) {\n\t\ttsk->replacement_session_keyring = NULL;\n\t\tvalidate_creds(cred);\n\t\tput_cred(cred);\n\t}\n}\n",
+    "true_label": "CWE-119",
+    "predicted_label": "CWE-416",
+    "cwe_info": "CWE-119",
+    "vul_status": "0"
+  },
+  {
+    "code": "  FT_GetFilePath_From_Mac_ATS_Name( const char*  fontName,\n                                    UInt8*       path,\n                                    UInt32       maxPathSize,\n                                    FT_Long*     face_index )\n  {\n    FSRef     ref;\n    FT_Error  err;\n\n\n    err = FT_GetFileRef_From_Mac_ATS_Name( fontName, &ref, face_index );\n    if ( err )\n      return err;\n\n    if ( noErr != FSRefMakePath( &ref, path, maxPathSize ) )\n      return FT_THROW( Unknown_File_Format );\n\n    return FT_Err_Ok;\n  }\n",
+    "true_label": "CWE-119",
+    "predicted_label": "CWE-22",
+    "cwe_info": "CWE-119",
+    "vul_status": "0"
+  },
+  {
+    "code": "int WebRunnerMainDelegate::RunProcess(\n    const std::string& process_type,\n    const content::MainFunctionParams& main_function_params) {\n  if (!process_type.empty())\n    return -1;\n\n  return WebRunnerBrowserMain(main_function_params);\n}\n",
+    "true_label": "CWE-264",
+    "predicted_label": "CWE-20",
+    "cwe_info": "CWE-264",
+    "vul_status": "0"
+  },
+  {
+    "code": "spnego_gss_wrap_iov(OM_uint32 *minor_status,\n\t\t    gss_ctx_id_t context_handle,\n\t\t    int conf_req_flag,\n\t\t    gss_qop_t qop_req,\n\t\t    int *conf_state,\n\t\t    gss_iov_buffer_desc *iov,\n\t\t    int iov_count)\n{\n\tOM_uint32 ret;\n\tret = gss_wrap_iov(minor_status,\n\t\t\t   context_handle,\n\t\t\t   conf_req_flag,\n\t\t\t   qop_req,\n\t\t\t   conf_state,\n\t\t\t   iov,\n\t\t\t   iov_count);\n\treturn (ret);\n}\n",
+    "true_label": "CWE-476",
+    "predicted_label": "CWE-20",
+    "cwe_info": "CWE-476",
+    "vul_status": "0"
+  },
+  {
+    "code": "static int rom_write(struct pci_dev *dev, int offset, u32 value, void *data)\n{\n\tstruct pci_bar_info *bar = data;\n\n\tif (unlikely(!bar)) {\n\t\tpr_warn(DRV_NAME \": driver data not found for %s\\n\",\n\t\t       pci_name(dev));\n\t\treturn XEN_PCI_ERR_op_failed;\n\t}\n\n\t/* A write to obtain the length must happen as a 32-bit write.\n\t * This does not (yet) support writing individual bytes\n\t */\n\tif (value == ~PCI_ROM_ADDRESS_ENABLE)\n\t\tbar->which = 1;\n\telse {\n\t\tu32 tmpval;\n\t\tpci_read_config_dword(dev, offset, &tmpval);\n\t\tif (tmpval != bar->val && value == bar->val) {\n\t\t\t/* Allow restoration of bar value. */\n\t\t\tpci_write_config_dword(dev, offset, bar->val);\n\t\t}\n\t\tbar->which = 0;\n\t}\n\n\t/* Do we need to support enabling/disabling the rom address here? */\n\n\treturn 0;\n}\n",
+    "true_label": "CWE-264",
+    "predicted_label": "CWE-476",
+    "cwe_info": "CWE-264",
+    "vul_status": "0"
+  },
+  {
+    "code": "ChromeURLRequestContextGetter::CreateOffTheRecordForIsolatedApp(\n    Profile* profile,\n    const ProfileIOData* profile_io_data,\n    const StoragePartitionDescriptor& partition_descriptor,\n    scoped_ptr<ProtocolHandlerRegistry::JobInterceptorFactory>\n        protocol_handler_interceptor,\n    content::ProtocolHandlerMap* protocol_handlers) {\n  DCHECK(profile->IsOffTheRecord());\n  ChromeURLRequestContextGetter* main_context =\n      static_cast<ChromeURLRequestContextGetter*>(profile->GetRequestContext());\n  return new ChromeURLRequestContextGetter(\n      new FactoryForIsolatedApp(profile_io_data, partition_descriptor,\n                                main_context,\n                                protocol_handler_interceptor.Pass(),\n                                protocol_handlers));\n}\n",
+    "true_label": "CWE-399",
+    "predicted_label": "CWE-476",
+    "cwe_info": "CWE-399",
+    "vul_status": "0"
+  },
+  {
+    "code": "size_t ZSTD_estimateCCtxSize_usingCCtxParams(const ZSTD_CCtx_params* params)\n{\n    /* Estimate CCtx size is supported for single-threaded compression only. */\n    if (params->nbWorkers > 0) { return ERROR(GENERIC); }\n    {   ZSTD_compressionParameters const cParams =\n                ZSTD_getCParamsFromCCtxParams(params, 0, 0);\n        size_t const blockSize = MIN(ZSTD_BLOCKSIZE_MAX, (size_t)1 << cParams.windowLog);\n        U32    const divider = (cParams.searchLength==3) ? 3 : 4;\n        size_t const maxNbSeq = blockSize / divider;\n        size_t const tokenSpace = WILDCOPY_OVERLENGTH + blockSize + 11*maxNbSeq;\n        size_t const entropySpace = HUF_WORKSPACE_SIZE;\n        size_t const blockStateSpace = 2 * sizeof(ZSTD_compressedBlockState_t);\n        size_t const matchStateSize = ZSTD_sizeof_matchState(&cParams, /* forCCtx */ 1);\n\n        size_t const ldmSpace = ZSTD_ldm_getTableSize(params->ldmParams);\n        size_t const ldmSeqSpace = ZSTD_ldm_getMaxNbSeq(params->ldmParams, blockSize) * sizeof(rawSeq);\n\n        size_t const neededSpace = entropySpace + blockStateSpace + tokenSpace +\n                                   matchStateSize + ldmSpace + ldmSeqSpace;\n\n        DEBUGLOG(5, \"sizeof(ZSTD_CCtx) : %u\", (U32)sizeof(ZSTD_CCtx));\n        DEBUGLOG(5, \"estimate workSpace : %u\", (U32)neededSpace);\n        return sizeof(ZSTD_CCtx) + neededSpace;\n    }\n}\n",
+    "true_label": "CWE-362",
+    "predicted_label": "CWE-682",
+    "cwe_info": "CWE-362",
+    "vul_status": "0"
+  },
+  {
+    "code": "unsigned lodepng_read32bitInt(const unsigned char* buffer)\n{\n  return (unsigned)((buffer[0] << 24) | (buffer[1] << 16) | (buffer[2] << 8) | buffer[3]);\n}\n",
+    "true_label": "CWE-772",
+    "predicted_label": "CWE-190",
+    "cwe_info": "CWE-772",
+    "vul_status": "0"
+  },
+  {
+    "code": "void GLES2DecoderPassthroughImpl::MarkContextLost(\n    error::ContextLostReason reason) {\n  if (WasContextLost()) {\n    return;\n  }\n\n  command_buffer_service()->SetContextLostReason(reason);\n  context_lost_ = true;\n}\n",
+    "true_label": "CWE-416",
+    "predicted_label": "CWE-754",
+    "cwe_info": "CWE-416",
+    "vul_status": "0"
+  },
+  {
+    "code": "static void tcp_ofo_queue(struct sock *sk)\n{\n\tstruct tcp_sock *tp = tcp_sk(sk);\n\t__u32 dsack_high = tp->rcv_nxt;\n\tstruct sk_buff *skb, *tail;\n\tbool fragstolen, eaten;\n\n\twhile ((skb = skb_peek(&tp->out_of_order_queue)) != NULL) {\n\t\tif (after(TCP_SKB_CB(skb)->seq, tp->rcv_nxt))\n\t\t\tbreak;\n\n\t\tif (before(TCP_SKB_CB(skb)->seq, dsack_high)) {\n\t\t\t__u32 dsack = dsack_high;\n\t\t\tif (before(TCP_SKB_CB(skb)->end_seq, dsack_high))\n\t\t\t\tdsack_high = TCP_SKB_CB(skb)->end_seq;\n\t\t\ttcp_dsack_extend(sk, TCP_SKB_CB(skb)->seq, dsack);\n\t\t}\n\n\t\t__skb_unlink(skb, &tp->out_of_order_queue);\n\t\tif (!after(TCP_SKB_CB(skb)->end_seq, tp->rcv_nxt)) {\n\t\t\tSOCK_DEBUG(sk, \"ofo packet was already received\\n\");\n\t\t\ttcp_drop(sk, skb);\n\t\t\tcontinue;\n\t\t}\n\t\tSOCK_DEBUG(sk, \"ofo requeuing : rcv_next %X seq %X - %X\\n\",\n\t\t\t   tp->rcv_nxt, TCP_SKB_CB(skb)->seq,\n\t\t\t   TCP_SKB_CB(skb)->end_seq);\n\n\t\ttail = skb_peek_tail(&sk->sk_receive_queue);\n\t\teaten = tail && tcp_try_coalesce(sk, tail, skb, &fragstolen);\n\t\ttcp_rcv_nxt_update(tp, TCP_SKB_CB(skb)->end_seq);\n\t\tif (!eaten)\n\t\t\t__skb_queue_tail(&sk->sk_receive_queue, skb);\n\t\tif (TCP_SKB_CB(skb)->tcp_flags & TCPHDR_FIN)\n\t\t\ttcp_fin(sk);\n\t\tif (eaten)\n\t\t\tkfree_skb_partial(skb, fragstolen);\n\t}\n}\n",
+    "true_label": "CWE-200",
+    "predicted_label": "CWE-362",
+    "cwe_info": "CWE-200",
+    "vul_status": "0"
+  },
+  {
+    "code": "OPJ_BOOL opj_alloc_tile_component_data(opj_tcd_tilecomp_t *l_tilec)\n{\n\tif ((l_tilec->data == 00) || ((l_tilec->data_size_needed > l_tilec->data_size) && (l_tilec->ownsData == OPJ_FALSE))) {\n\t\tl_tilec->data = (OPJ_INT32 *) opj_aligned_malloc(l_tilec->data_size_needed);\n\t\tif (! l_tilec->data ) {\n\t\t\treturn OPJ_FALSE;\n\t\t}\n\t\t/*fprintf(stderr, \"tAllocate data of tilec (int): %d x OPJ_UINT32n\",l_data_size);*/\n\t\tl_tilec->data_size = l_tilec->data_size_needed;\n\t\tl_tilec->ownsData = OPJ_TRUE;\n\t}\n\telse if (l_tilec->data_size_needed > l_tilec->data_size) {\n\t\t/* We don't need to keep old data */\n\t\topj_aligned_free(l_tilec->data);\n\t\tl_tilec->data = (OPJ_INT32 *) opj_aligned_malloc(l_tilec->data_size_needed);\n\t\tif (! l_tilec->data ) {\n\t\t\tl_tilec->data_size = 0;\n\t\t\tl_tilec->data_size_needed = 0;\n\t\t\tl_tilec->ownsData = OPJ_FALSE;\n\t\t\treturn OPJ_FALSE;\n\t\t}\n\t\t/*fprintf(stderr, \"tReallocate data of tilec (int): from %d to %d x OPJ_UINT32n\", l_tilec->data_size, l_data_size);*/\n\t\tl_tilec->data_size = l_tilec->data_size_needed;\n\t\tl_tilec->ownsData = OPJ_TRUE;\n\t}\n\treturn OPJ_TRUE;\n}\n",
+    "true_label": "CWE-119",
+    "predicted_label": "CWE-190",
+    "cwe_info": "CWE-119",
+    "vul_status": "0"
+  },
+  {
+    "code": "GDataFileSystem::FindFirstMissingParentDirectory(\n    const FilePath& directory_path,\n    GURL* last_dir_content_url,\n    FilePath* first_missing_parent_path) {\n  DCHECK(BrowserThread::CurrentlyOn(BrowserThread::UI));\n\n  std::vector<FilePath::StringType> path_parts;\n  directory_path.GetComponents(&path_parts);\n  FilePath current_path;\n\n  for (std::vector<FilePath::StringType>::const_iterator iter =\n          path_parts.begin();\n       iter != path_parts.end(); ++iter) {\n    current_path = current_path.Append(*iter);\n    GDataEntry* entry = directory_service_->FindEntryByPathSync(current_path);\n    if (entry) {\n      if (entry->file_info().is_directory) {\n        *last_dir_content_url = entry->content_url();\n      } else {\n        return FOUND_INVALID;\n      }\n    } else {\n      *first_missing_parent_path = current_path;\n      return FOUND_MISSING;\n    }\n  }\n  return DIRECTORY_ALREADY_PRESENT;\n}\n",
+    "true_label": "CWE-399",
+    "predicted_label": "CWE-22",
+    "cwe_info": "CWE-399",
+    "vul_status": "0"
+  },
+  {
+    "code": "android::SoftOMXComponent *createSoftOMXComponent(\n const char *name, const OMX_CALLBACKTYPE *callbacks,\n        OMX_PTR appData, OMX_COMPONENTTYPE **component) {\n return new android::SoftMP3(name, callbacks, appData, component);\n}\n",
+    "true_label": "CWE-264",
+    "predicted_label": "CWE-754",
+    "cwe_info": "CWE-264",
+    "vul_status": "0"
+  },
+  {
+    "code": "static void ext4_dec_count(handle_t *handle, struct inode *inode)\n{\n\tif (!S_ISDIR(inode->i_mode) || inode->i_nlink > 2)\n\t\tdrop_nlink(inode);\n}\n",
+    "true_label": "CWE-399",
+    "predicted_label": "CWE-682",
+    "cwe_info": "CWE-399",
+    "vul_status": "0"
+  },
+  {
+    "code": "static void bond_state_changed(bt_status_t status, bt_bdaddr_t *bd_addr, bt_bond_state_t state)\n{\n if ((pairing_cb.state == state) && (state == BT_BOND_STATE_BONDING))\n {\n if (!bdaddr_is_empty(&pairing_cb.static_bdaddr))\n {\n            HAL_CBACK(bt_hal_cbacks, bond_state_changed_cb, status, bd_addr, state);\n }\n return;\n }\n\n if (pairing_cb.bond_type == BOND_TYPE_TEMPORARY)\n        state = BT_BOND_STATE_NONE;\n\n    BTIF_TRACE_DEBUG(\"%s: state=%d, prev_state=%d, sdp_attempts = %d\", __func__,\n                      state, pairing_cb.state, pairing_cb.sdp_attempts);\n\n    HAL_CBACK(bt_hal_cbacks, bond_state_changed_cb, status, bd_addr, state);\n\n if (state == BT_BOND_STATE_BONDING)\n {\n        pairing_cb.state = state;\n        bdcpy(pairing_cb.bd_addr, bd_addr->address);\n } else {\n if (!pairing_cb.sdp_attempts)\n            memset(&pairing_cb, 0, sizeof(pairing_cb));\n else\n            BTIF_TRACE_DEBUG(\"%s: BR-EDR service discovery active\", __func__);\n }\n}\n",
+    "true_label": "CWE-284",
+    "predicted_label": "CWE-476",
+    "cwe_info": "CWE-284",
+    "vul_status": "0"
+  },
+  {
+    "code": "static int jpeg2000_decode_tile(Jpeg2000DecoderContext *s, Jpeg2000Tile *tile,\n                                AVFrame *picture)\n{\n    int compno, reslevelno, bandno;\n    int x, y;\n\n    uint8_t *line;\n    Jpeg2000T1Context t1;\n\n    /* Loop on tile components */\n    for (compno = 0; compno < s->ncomponents; compno++) {\n        Jpeg2000Component *comp     = tile->comp + compno;\n        Jpeg2000CodingStyle *codsty = tile->codsty + compno;\n\n        /* Loop on resolution levels */\n        for (reslevelno = 0; reslevelno < codsty->nreslevels2decode; reslevelno++) {\n            Jpeg2000ResLevel *rlevel = comp->reslevel + reslevelno;\n            /* Loop on bands */\n            for (bandno = 0; bandno < rlevel->nbands; bandno++) {\n                int nb_precincts, precno;\n                Jpeg2000Band *band = rlevel->band + bandno;\n                int cblkno = 0, bandpos;\n\n                bandpos = bandno + (reslevelno > 0);\n\n                if (band->coord[0][0] == band->coord[0][1] ||\n                    band->coord[1][0] == band->coord[1][1])\n                    continue;\n\n                nb_precincts = rlevel->num_precincts_x * rlevel->num_precincts_y;\n                /* Loop on precincts */\n                for (precno = 0; precno < nb_precincts; precno++) {\n                    Jpeg2000Prec *prec = band->prec + precno;\n\n                    /* Loop on codeblocks */\n                    for (cblkno = 0; cblkno < prec->nb_codeblocks_width * prec->nb_codeblocks_height; cblkno++) {\n                        int x, y;\n                        Jpeg2000Cblk *cblk = prec->cblk + cblkno;\n                        decode_cblk(s, codsty, &t1, cblk,\n                                    cblk->coord[0][1] - cblk->coord[0][0],\n                                    cblk->coord[1][1] - cblk->coord[1][0],\n                                    bandpos);\n\n                        x = cblk->coord[0][0];\n                        y = cblk->coord[1][0];\n\n                        if (codsty->transform == FF_DWT97)\n                            dequantization_float(x, y, cblk, comp, &t1, band);\n                        else\n                            dequantization_int(x, y, cblk, comp, &t1, band);\n                   } /* end cblk */\n                } /*end prec */\n            } /* end band */\n        } /* end reslevel */\n\n        /* inverse DWT */\n        ff_dwt_decode(&comp->dwt, codsty->transform == FF_DWT97 ? (void*)comp->f_data : (void*)comp->i_data);\n    } /*end comp */\n\n    /* inverse MCT transformation */\n    if (tile->codsty[0].mct)\n        mct_decode(s, tile);\n\n    if (s->cdef[0] < 0) {\n        for (x = 0; x < s->ncomponents; x++)\n            s->cdef[x] = x + 1;\n        if ((s->ncomponents & 1) == 0)\n            s->cdef[s->ncomponents-1] = 0;\n    }\n\n    if (s->precision <= 8) {\n        for (compno = 0; compno < s->ncomponents; compno++) {\n            Jpeg2000Component *comp = tile->comp + compno;\n            Jpeg2000CodingStyle *codsty = tile->codsty + compno;\n            float *datap = comp->f_data;\n            int32_t *i_datap = comp->i_data;\n            int cbps = s->cbps[compno];\n            int w = tile->comp[compno].coord[0][1] - s->image_offset_x;\n            int planar = !!picture->data[2];\n            int pixelsize = planar ? 1 : s->ncomponents;\n            int plane = 0;\n\n            if (planar)\n                plane = s->cdef[compno] ? s->cdef[compno]-1 : (s->ncomponents-1);\n\n\n            y    = tile->comp[compno].coord[1][0] - s->image_offset_y;\n            line = picture->data[plane] + y / s->cdy[compno] * picture->linesize[plane];\n            for (; y < tile->comp[compno].coord[1][1] - s->image_offset_y; y += s->cdy[compno]) {\n                uint8_t *dst;\n\n                x   = tile->comp[compno].coord[0][0] - s->image_offset_x;\n                dst = line + x / s->cdx[compno] * pixelsize + compno*!planar;\n\n                if (codsty->transform == FF_DWT97) {\n                    for (; x < w; x += s->cdx[compno]) {\n                        int val = lrintf(*datap) + (1 << (cbps - 1));\n                        /* DC level shift and clip see ISO 15444-1:2002 G.1.2 */\n                        val = av_clip(val, 0, (1 << cbps) - 1);\n                        *dst = val << (8 - cbps);\n                        datap++;\n                        dst += pixelsize;\n                    }\n                } else {\n                    for (; x < w; x += s->cdx[compno]) {\n                        int val = *i_datap + (1 << (cbps - 1));\n                        /* DC level shift and clip see ISO 15444-1:2002 G.1.2 */\n                        val = av_clip(val, 0, (1 << cbps) - 1);\n                        *dst = val << (8 - cbps);\n                        i_datap++;\n                        dst += pixelsize;\n                    }\n                }\n                line += picture->linesize[plane];\n            }\n        }\n    } else {\n        for (compno = 0; compno < s->ncomponents; compno++) {\n            Jpeg2000Component *comp = tile->comp + compno;\n            Jpeg2000CodingStyle *codsty = tile->codsty + compno;\n            float *datap = comp->f_data;\n            int32_t *i_datap = comp->i_data;\n            uint16_t *linel;\n            int cbps = s->cbps[compno];\n            int w = tile->comp[compno].coord[0][1] - s->image_offset_x;\n            int planar = !!picture->data[2];\n            int pixelsize = planar ? 1 : s->ncomponents;\n            int plane = 0;\n\n            if (planar)\n                plane = s->cdef[compno] ? s->cdef[compno]-1 : (s->ncomponents-1);\n\n            y     = tile->comp[compno].coord[1][0] - s->image_offset_y;\n            linel = (uint16_t *)picture->data[plane] + y / s->cdy[compno] * (picture->linesize[plane] >> 1);\n            for (; y < tile->comp[compno].coord[1][1] - s->image_offset_y; y += s->cdy[compno]) {\n                uint16_t *dst;\n\n                x   = tile->comp[compno].coord[0][0] - s->image_offset_x;\n                dst = linel + (x / s->cdx[compno] * pixelsize + compno*!planar);\n                if (codsty->transform == FF_DWT97) {\n                    for (; x < w; x += s-> cdx[compno]) {\n                        int  val = lrintf(*datap) + (1 << (cbps - 1));\n                        /* DC level shift and clip see ISO 15444-1:2002 G.1.2 */\n                        val = av_clip(val, 0, (1 << cbps) - 1);\n                        /* align 12 bit values in little-endian mode */\n                        *dst = val << (16 - cbps);\n                        datap++;\n                        dst += pixelsize;\n                    }\n                } else {\n                    for (; x < w; x += s-> cdx[compno]) {\n                        int val = *i_datap + (1 << (cbps - 1));\n                        /* DC level shift and clip see ISO 15444-1:2002 G.1.2 */\n                        val = av_clip(val, 0, (1 << cbps) - 1);\n                        /* align 12 bit values in little-endian mode */\n                        *dst = val << (16 - cbps);\n                        i_datap++;\n                        dst += pixelsize;\n                    }\n                }\n                linel += picture->linesize[plane] >> 1;\n            }\n        }\n    }\n\n    return 0;\n}\n",
+    "true_label": "CWE-20",
+    "predicted_label": "CWE-190",
+    "cwe_info": "CWE-20",
+    "vul_status": "0"
+  },
+  {
+    "code": "FreeWaitHandles(LPHANDLE h)\n{\n    free(h);\n}\n",
+    "true_label": "CWE-415",
+    "predicted_label": "CWE-416",
+    "cwe_info": "CWE-415",
+    "vul_status": "0"
+  },
+  {
+    "code": "  void CheckSystemProfile(const SystemProfileProto& system_profile) {\n    EXPECT_EQ(TestMetricsServiceClient::kBrandForTesting,\n              system_profile.brand_code());\n\n    const SystemProfileProto::Hardware& hardware =\n        system_profile.hardware();\n\n    EXPECT_TRUE(hardware.has_cpu());\n    EXPECT_TRUE(hardware.cpu().has_vendor_name());\n    EXPECT_TRUE(hardware.cpu().has_signature());\n    EXPECT_TRUE(hardware.cpu().has_num_cores());\n\n  }\n",
+    "true_label": "CWE-79",
+    "predicted_label": "CWE-754",
+    "cwe_info": "CWE-79",
+    "vul_status": "0"
+  },
+  {
+    "code": "static void cleanup_mapped_device(struct mapped_device *md)\n{\n\tif (md->wq)\n\t\tdestroy_workqueue(md->wq);\n\tif (md->kworker_task)\n\t\tkthread_stop(md->kworker_task);\n\tmempool_destroy(md->io_pool);\n\tif (md->bs)\n\t\tbioset_free(md->bs);\n\n\tif (md->dax_dev) {\n\t\tkill_dax(md->dax_dev);\n\t\tput_dax(md->dax_dev);\n\t\tmd->dax_dev = NULL;\n\t}\n\n\tif (md->disk) {\n\t\tspin_lock(&_minor_lock);\n\t\tmd->disk->private_data = NULL;\n\t\tspin_unlock(&_minor_lock);\n\t\tdel_gendisk(md->disk);\n\t\tput_disk(md->disk);\n\t}\n\n\tif (md->queue)\n\t\tblk_cleanup_queue(md->queue);\n\n\tcleanup_srcu_struct(&md->io_barrier);\n\n\tif (md->bdev) {\n\t\tbdput(md->bdev);\n\t\tmd->bdev = NULL;\n\t}\n\n\tdm_mq_cleanup_mapped_device(md);\n}\n",
+    "true_label": "CWE-362",
+    "predicted_label": "CWE-416",
+    "cwe_info": "CWE-362",
+    "vul_status": "0"
+  },
+  {
+    "code": "static void virtnet_set_rx_mode(struct net_device *dev)\n{\n\tstruct virtnet_info *vi = netdev_priv(dev);\n\tstruct scatterlist sg[2];\n\tu8 promisc, allmulti;\n\tstruct virtio_net_ctrl_mac *mac_data;\n\tstruct netdev_hw_addr *ha;\n\tint uc_count;\n\tint mc_count;\n\tvoid *buf;\n\tint i;\n\n\t/* We can't dynamically set ndo_set_rx_mode, so return gracefully */\n\tif (!virtio_has_feature(vi->vdev, VIRTIO_NET_F_CTRL_RX))\n\t\treturn;\n\n\tpromisc = ((dev->flags & IFF_PROMISC) != 0);\n\tallmulti = ((dev->flags & IFF_ALLMULTI) != 0);\n\n\tsg_init_one(sg, &promisc, sizeof(promisc));\n\n\tif (!virtnet_send_command(vi, VIRTIO_NET_CTRL_RX,\n\t\t\t\t  VIRTIO_NET_CTRL_RX_PROMISC, sg))\n\t\tdev_warn(&dev->dev, \"Failed to %sable promisc mode.\\n\",\n\t\t\t promisc ? \"en\" : \"dis\");\n\n\tsg_init_one(sg, &allmulti, sizeof(allmulti));\n\n\tif (!virtnet_send_command(vi, VIRTIO_NET_CTRL_RX,\n\t\t\t\t  VIRTIO_NET_CTRL_RX_ALLMULTI, sg))\n\t\tdev_warn(&dev->dev, \"Failed to %sable allmulti mode.\\n\",\n\t\t\t allmulti ? \"en\" : \"dis\");\n\n\tuc_count = netdev_uc_count(dev);\n\tmc_count = netdev_mc_count(dev);\n\t/* MAC filter - use one buffer for both lists */\n\tbuf = kzalloc(((uc_count + mc_count) * ETH_ALEN) +\n\t\t      (2 * sizeof(mac_data->entries)), GFP_ATOMIC);\n\tmac_data = buf;\n\tif (!buf)\n\t\treturn;\n\n\tsg_init_table(sg, 2);\n\n\t/* Store the unicast list and count in the front of the buffer */\n\tmac_data->entries = cpu_to_virtio32(vi->vdev, uc_count);\n\ti = 0;\n\tnetdev_for_each_uc_addr(ha, dev)\n\t\tmemcpy(&mac_data->macs[i++][0], ha->addr, ETH_ALEN);\n\n\tsg_set_buf(&sg[0], mac_data,\n\t\t   sizeof(mac_data->entries) + (uc_count * ETH_ALEN));\n\n\t/* multicast list and count fill the end */\n\tmac_data = (void *)&mac_data->macs[uc_count][0];\n\n\tmac_data->entries = cpu_to_virtio32(vi->vdev, mc_count);\n\ti = 0;\n\tnetdev_for_each_mc_addr(ha, dev)\n\t\tmemcpy(&mac_data->macs[i++][0], ha->addr, ETH_ALEN);\n\n\tsg_set_buf(&sg[1], mac_data,\n\t\t   sizeof(mac_data->entries) + (mc_count * ETH_ALEN));\n\n\tif (!virtnet_send_command(vi, VIRTIO_NET_CTRL_MAC,\n\t\t\t\t  VIRTIO_NET_CTRL_MAC_TABLE_SET, sg))\n\t\tdev_warn(&dev->dev, \"Failed to set MAC filter table.\\n\");\n\n\tkfree(buf);\n}\n",
+    "true_label": "CWE-119",
+    "predicted_label": "CWE-119",
+    "cwe_info": "CWE-119",
+    "vul_status": "0"
+  },
+  {
+    "code": " unsigned char *base64decode(const char *buf, size_t *size)\n {\n \tif (!buf || !size) return NULL;\n\tsize_t len = (*size > 0) ? *size : strlen(buf);\n\tif (len <= 0) return NULL;\n \tunsigned char *outbuf = (unsigned char*)malloc((len/4)*3+3);\n \tconst char *ptr = buf;\n \tint p = 0;\n\tsize_t l = 0;\n \n \tdo {\n\t\tptr += strspn(ptr, \"\\r\\n\\t \");\n \t\tif (*ptr == '\\0' || ptr >= buf+len) {\n \t\t\tbreak;\n \t\t}\n\t\tl = strcspn(ptr, \"\\r\\n\\t \");\n\t\tif (l > 3 && ptr+l <= buf+len) {\n\t\t\tp+=base64decode_block(outbuf+p, ptr, l);\n\t\t\tptr += l;\n\t\t} else {\n\t\t\tbreak;\n \t\t}\n \t} while (1);\n \n\toutbuf[p] = 0;\n\t*size = p;\n\treturn outbuf;\n}\n",
+    "true_label": "CWE-125",
+    "predicted_label": "CWE-119",
+    "cwe_info": "CWE-125",
+    "vul_status": "1"
+  },
+  {
+    "code": "int nfsd_nrthreads(struct net *net)\n{\n\tint rv = 0;\n\tstruct nfsd_net *nn = net_generic(net, nfsd_net_id);\n\n\tmutex_lock(&nfsd_mutex);\n\tif (nn->nfsd_serv)\n\t\trv = nn->nfsd_serv->sv_nrthreads;\n\tmutex_unlock(&nfsd_mutex);\n\treturn rv;\n}\n",
+    "true_label": "CWE-20",
+    "predicted_label": "CWE-362",
+    "cwe_info": "CWE-20",
+    "vul_status": "0"
+  },
+  {
+    "code": "QStringList WebContext::hostMappingRules() const {\n  std::vector<std::string> v;\n  if (!IsInitialized()) {\n    v = construct_props_->host_mapping_rules;\n  } else {\n    v = context_->GetHostMappingRules();\n  }\n\n  QStringList rules;\n  for (std::vector<std::string>::const_iterator it = v.cbegin();\n       it != v.cend(); ++it) {\n    rules.append(QString::fromStdString(*it));\n  }\n\n  return rules;\n}\n",
+    "true_label": "CWE-20",
+    "predicted_label": "CWE-20",
+    "cwe_info": "CWE-20",
+    "vul_status": "0"
+  },
+  {
+    "code": "static int lg_event(struct hid_device *hdev, struct hid_field *field,\n\t\tstruct hid_usage *usage, __s32 value)\n{\n\tstruct lg_drv_data *drv_data = hid_get_drvdata(hdev);\n\n\tif ((drv_data->quirks & LG_INVERT_HWHEEL) && usage->code == REL_HWHEEL) {\n\t\tinput_event(field->hidinput->input, usage->type, usage->code,\n\t\t\t\t-value);\n\t\treturn 1;\n\t}\n\tif (drv_data->quirks & LG_FF4) {\n\t\treturn lg4ff_adjust_input_event(hdev, field, usage, value, drv_data);\n\t}\n\n\treturn 0;\n}\n",
+    "true_label": "CWE-119",
+    "predicted_label": "CWE-476",
+    "cwe_info": "CWE-119",
+    "vul_status": "0"
+  },
+  {
+    "code": " int PDFiumEngine::GetVisiblePageIndex(FPDF_PAGE page) {\n  for (int page_index : visible_pages_) {\n     if (pages_[page_index]->GetPage() == page)\n       return page_index;\n   }\n  return -1;\n}\n",
+    "true_label": "CWE-20",
+    "predicted_label": "CWE-119",
+    "cwe_info": "CWE-20",
+    "vul_status": "1"
+  },
+  {
+    "code": "static void TraceArcPath(PrimitiveInfo *primitive_info,const PointInfo start,\n  const PointInfo end,const PointInfo arc,const double angle,\n  const MagickBooleanType large_arc,const MagickBooleanType sweep)\n{\n  double\n    alpha,\n    beta,\n    delta,\n    factor,\n    gamma,\n    theta;\n\n  PointInfo\n    center,\n    points[3],\n    radii;\n\n  register double\n    cosine,\n    sine;\n\n  register PrimitiveInfo\n    *p;\n\n  register ssize_t\n    i;\n\n  size_t\n    arc_segments;\n\n  if ((fabs(start.x-end.x) < DrawEpsilon) &&\n      (fabs(start.y-end.y) < DrawEpsilon))\n    {\n      TracePoint(primitive_info,end);\n      return;\n    }\n  radii.x=fabs(arc.x);\n  radii.y=fabs(arc.y);\n  if ((fabs(radii.x) < DrawEpsilon) || (fabs(radii.y) < DrawEpsilon))\n    {\n      TraceLine(primitive_info,start,end);\n      return;\n    }\n  cosine=cos(DegreesToRadians(fmod((double) angle,360.0)));\n  sine=sin(DegreesToRadians(fmod((double) angle,360.0)));\n  center.x=(double) (cosine*(end.x-start.x)/2+sine*(end.y-start.y)/2);\n  center.y=(double) (cosine*(end.y-start.y)/2-sine*(end.x-start.x)/2);\n  delta=(center.x*center.x)/(radii.x*radii.x)+(center.y*center.y)/\n    (radii.y*radii.y);\n  if (delta < DrawEpsilon)\n    {\n      TraceLine(primitive_info,start,end);\n      return;\n    }\n  if (delta > 1.0)\n    {\n      radii.x*=sqrt((double) delta);\n      radii.y*=sqrt((double) delta);\n    }\n  points[0].x=(double) (cosine*start.x/radii.x+sine*start.y/radii.x);\n  points[0].y=(double) (cosine*start.y/radii.y-sine*start.x/radii.y);\n  points[1].x=(double) (cosine*end.x/radii.x+sine*end.y/radii.x);\n  points[1].y=(double) (cosine*end.y/radii.y-sine*end.x/radii.y);\n  alpha=points[1].x-points[0].x;\n  beta=points[1].y-points[0].y;\n  factor=PerceptibleReciprocal(alpha*alpha+beta*beta)-0.25;\n  if (factor <= 0.0)\n    factor=0.0;\n  else\n    {\n      factor=sqrt((double) factor);\n      if (sweep == large_arc)\n        factor=(-factor);\n    }\n  center.x=(double) ((points[0].x+points[1].x)/2-factor*beta);\n  center.y=(double) ((points[0].y+points[1].y)/2+factor*alpha);\n  alpha=atan2(points[0].y-center.y,points[0].x-center.x);\n  theta=atan2(points[1].y-center.y,points[1].x-center.x)-alpha;\n  if ((theta < 0.0) && (sweep != MagickFalse))\n    theta+=2.0*MagickPI;\n  else\n    if ((theta > 0.0) && (sweep == MagickFalse))\n      theta-=2.0*MagickPI;\n  arc_segments=(size_t) ceil(fabs((double) (theta/(0.5*MagickPI+\n    DrawEpsilon))));\n  p=primitive_info;\n  for (i=0; i < (ssize_t) arc_segments; i++)\n  {\n    beta=0.5*((alpha+(i+1)*theta/arc_segments)-(alpha+i*theta/arc_segments));\n    gamma=(8.0/3.0)*sin(fmod((double) (0.5*beta),DegreesToRadians(360.0)))*\n      sin(fmod((double) (0.5*beta),DegreesToRadians(360.0)))/\n      sin(fmod((double) beta,DegreesToRadians(360.0)));\n    points[0].x=(double) (center.x+cos(fmod((double) (alpha+(double) i*theta/\n      arc_segments),DegreesToRadians(360.0)))-gamma*sin(fmod((double) (alpha+\n      (double) i*theta/arc_segments),DegreesToRadians(360.0))));\n    points[0].y=(double) (center.y+sin(fmod((double) (alpha+(double) i*theta/\n      arc_segments),DegreesToRadians(360.0)))+gamma*cos(fmod((double) (alpha+\n      (double) i*theta/arc_segments),DegreesToRadians(360.0))));\n    points[2].x=(double) (center.x+cos(fmod((double) (alpha+(double) (i+1)*\n      theta/arc_segments),DegreesToRadians(360.0))));\n    points[2].y=(double) (center.y+sin(fmod((double) (alpha+(double) (i+1)*\n      theta/arc_segments),DegreesToRadians(360.0))));\n    points[1].x=(double) (points[2].x+gamma*sin(fmod((double) (alpha+(double)\n      (i+1)*theta/arc_segments),DegreesToRadians(360.0))));\n    points[1].y=(double) (points[2].y-gamma*cos(fmod((double) (alpha+(double)\n      (i+1)*theta/arc_segments),DegreesToRadians(360.0))));\n    p->point.x=(p == primitive_info) ? start.x : (p-1)->point.x;\n    p->point.y=(p == primitive_info) ? start.y : (p-1)->point.y;\n    (p+1)->point.x=(double) (cosine*radii.x*points[0].x-sine*radii.y*\n      points[0].y);\n    (p+1)->point.y=(double) (sine*radii.x*points[0].x+cosine*radii.y*\n      points[0].y);\n    (p+2)->point.x=(double) (cosine*radii.x*points[1].x-sine*radii.y*\n      points[1].y);\n    (p+2)->point.y=(double) (sine*radii.x*points[1].x+cosine*radii.y*\n      points[1].y);\n    (p+3)->point.x=(double) (cosine*radii.x*points[2].x-sine*radii.y*\n      points[2].y);\n    (p+3)->point.y=(double) (sine*radii.x*points[2].x+cosine*radii.y*\n      points[2].y);\n    if (i == (ssize_t) (arc_segments-1))\n      (p+3)->point=end;\n    TraceBezier(p,4);\n    p+=p->coordinates;\n  }\n  primitive_info->coordinates=(size_t) (p-primitive_info);\n  for (i=0; i < (ssize_t) primitive_info->coordinates; i++)\n  {\n    p->primitive=primitive_info->primitive;\n    p--;\n  }\n}\n",
+    "true_label": "CWE-119",
+    "predicted_label": "CWE-369",
+    "cwe_info": "CWE-119",
+    "vul_status": "0"
+  },
+  {
+    "code": "SPICE_GNUC_VISIBLE int spice_server_set_zlib_glz_compression(SpiceServer *s, spice_wan_compression_t comp)\n{\n    spice_assert(reds == s);\n    if (comp == SPICE_WAN_COMPRESSION_INVALID) {\n        spice_error(\"invalid zlib_glz state\");\n        return -1;\n    }\n    zlib_glz_state = comp;\n    return 0;\n}\n",
+    "true_label": "CWE-119",
+    "predicted_label": "CWE-617",
+    "cwe_info": "CWE-119",
+    "vul_status": "0"
+  },
+  {
+    "code": "void BaseAudioContext::ScheduleMainThreadCleanup() {\n  if (has_posted_cleanup_task_)\n    return;\n  PostCrossThreadTask(\n      *Platform::Current()->MainThread()->GetTaskRunner(), FROM_HERE,\n      CrossThreadBind(&BaseAudioContext::PerformCleanupOnMainThread,\n                      WrapCrossThreadPersistent(this)));\n  has_posted_cleanup_task_ = true;\n}\n",
+    "true_label": "CWE-20",
+    "predicted_label": "CWE-362",
+    "cwe_info": "CWE-20",
+    "vul_status": "0"
+  },
+  {
+    "code": "void NavigationControllerImpl::RendererDidNavigateNewSubframe(\n    RenderFrameHostImpl* rfh,\n    const FrameHostMsg_DidCommitProvisionalLoad_Params& params,\n    bool is_in_page,\n    bool replace_entry) {\n  DCHECK(ui::PageTransitionCoreTypeIs(params.transition,\n                                      ui::PAGE_TRANSITION_MANUAL_SUBFRAME));\n\n  DCHECK(GetLastCommittedEntry()) << \"ClassifyNavigation should guarantee \"\n                                  << \"that a last committed entry exists.\";\n\n  scoped_refptr<FrameNavigationEntry> frame_entry(new FrameNavigationEntry(\n      params.frame_unique_name, params.item_sequence_number,\n      params.document_sequence_number, rfh->GetSiteInstance(), nullptr,\n      params.url, params.referrer, params.method, params.post_id));\n  std::unique_ptr<NavigationEntryImpl> new_entry =\n      GetLastCommittedEntry()->CloneAndReplace(\n          frame_entry.get(), is_in_page, rfh->frame_tree_node(),\n          delegate_->GetFrameTree()->root());\n\n\n  InsertOrReplaceEntry(std::move(new_entry), replace_entry);\n}\n",
+    "true_label": "CWE-362",
+    "predicted_label": "CWE-476",
+    "cwe_info": "CWE-362",
+    "vul_status": "0"
+  },
+  {
+    "code": "megasas_host_device_list_query(struct megasas_instance *instance,\n\t\t\t       bool is_probe)\n{\n\tint ret, i, target_id;\n\tstruct megasas_cmd *cmd;\n\tstruct megasas_dcmd_frame *dcmd;\n\tstruct MR_HOST_DEVICE_LIST *ci;\n\tu32 count;\n\tdma_addr_t ci_h;\n\n\tci = instance->host_device_list_buf;\n\tci_h = instance->host_device_list_buf_h;\n\n\tcmd = megasas_get_cmd(instance);\n\n\tif (!cmd) {\n\t\tdev_warn(&instance->pdev->dev,\n\t\t\t \"%s: failed to get cmd\\n\",\n\t\t\t __func__);\n\t\treturn -ENOMEM;\n\t}\n\n\tdcmd = &cmd->frame->dcmd;\n\n\tmemset(ci, 0, sizeof(*ci));\n\tmemset(dcmd->mbox.b, 0, MFI_MBOX_SIZE);\n\n\tdcmd->mbox.b[0] = is_probe ? 0 : 1;\n\tdcmd->cmd = MFI_CMD_DCMD;\n\tdcmd->cmd_status = MFI_STAT_INVALID_STATUS;\n\tdcmd->sge_count = 1;\n\tdcmd->flags = MFI_FRAME_DIR_READ;\n\tdcmd->timeout = 0;\n\tdcmd->pad_0 = 0;\n\tdcmd->data_xfer_len = cpu_to_le32(HOST_DEVICE_LIST_SZ);\n\tdcmd->opcode = cpu_to_le32(MR_DCMD_CTRL_DEVICE_LIST_GET);\n\n\tmegasas_set_dma_settings(instance, dcmd, ci_h, HOST_DEVICE_LIST_SZ);\n\n\tif (!instance->mask_interrupts) {\n\t\tret = megasas_issue_blocked_cmd(instance, cmd,\n\t\t\t\t\t\tMFI_IO_TIMEOUT_SECS);\n\t} else {\n\t\tret = megasas_issue_polled(instance, cmd);\n\t\tcmd->flags |= DRV_DCMD_SKIP_REFIRE;\n\t}\n\n\tswitch (ret) {\n\tcase DCMD_SUCCESS:\n\t\t/* Fill the internal pd_list and ld_ids array based on\n\t\t * targetIds returned by FW\n\t\t */\n\t\tcount = le32_to_cpu(ci->count);\n\n\t\tmemset(instance->local_pd_list, 0,\n\t\t       MEGASAS_MAX_PD * sizeof(struct megasas_pd_list));\n\t\tmemset(instance->ld_ids, 0xff, MAX_LOGICAL_DRIVES_EXT);\n\t\tfor (i = 0; i < count; i++) {\n\t\t\ttarget_id = le16_to_cpu(ci->host_device_list[i].target_id);\n\t\t\tif (ci->host_device_list[i].flags.u.bits.is_sys_pd) {\n\t\t\t\tinstance->local_pd_list[target_id].tid = target_id;\n\t\t\t\tinstance->local_pd_list[target_id].driveType =\n\t\t\t\t\t\tci->host_device_list[i].scsi_type;\n\t\t\t\tinstance->local_pd_list[target_id].driveState =\n\t\t\t\t\t\tMR_PD_STATE_SYSTEM;\n\t\t\t} else {\n\t\t\t\tinstance->ld_ids[target_id] = target_id;\n\t\t\t}\n\t\t}\n\n\t\tmemcpy(instance->pd_list, instance->local_pd_list,\n\t\t       sizeof(instance->pd_list));\n\t\tbreak;\n\n\tcase DCMD_TIMEOUT:\n\t\tswitch (dcmd_timeout_ocr_possible(instance)) {\n\t\tcase INITIATE_OCR:\n\t\t\tcmd->flags |= DRV_DCMD_SKIP_REFIRE;\n\t\t\tmegasas_reset_fusion(instance->host,\n\t\t\t\tMFI_IO_TIMEOUT_OCR);\n\t\t\tbreak;\n\t\tcase KILL_ADAPTER:\n\t\t\tmegaraid_sas_kill_hba(instance);\n\t\t\tbreak;\n\t\tcase IGNORE_TIMEOUT:\n\t\t\tdev_info(&instance->pdev->dev, \"Ignore DCMD timeout: %s %d\\n\",\n\t\t\t\t __func__, __LINE__);\n\t\t\tbreak;\n\t\t}\n\t\tbreak;\n\tcase DCMD_FAILED:\n\t\tdev_err(&instance->pdev->dev,\n\t\t\t\"%s: MR_DCMD_CTRL_DEVICE_LIST_GET failed\\n\",\n\t\t\t__func__);\n\t\tbreak;\n\t}\n\n\tif (ret != DCMD_TIMEOUT)\n\t\tmegasas_return_cmd(instance, cmd);\n\n\treturn ret;\n}\n",
+    "true_label": "CWE-476",
+    "predicted_label": "CWE-119",
+    "cwe_info": "CWE-476",
+    "vul_status": "0"
+  },
+  {
+    "code": "bool BookmarksMoveFunction::ExtractIds(const ListValue* args,\n                                      std::list<int64>* ids,\n                                      bool* invalid_id) {\n  return BookmarksUpdateFunction::ExtractIds(args, ids, invalid_id);\n}\n",
+    "true_label": "CWE-399",
+    "predicted_label": "CWE-20",
+    "cwe_info": "CWE-399",
+    "vul_status": "0"
+  },
+  {
+    "code": "bool AXNodeObject::isRequired() const {\n  Node* n = this->getNode();\n  if (n && (n->isElementNode() && toElement(n)->isFormControlElement()) &&\n       hasAttribute(requiredAttr))\n     return toHTMLFormControlElement(n)->isRequired();\n \n  if (equalIgnoringCase(getAttribute(aria_requiredAttr), \"true\"))\n     return true;\n \n   return false;\n}\n",
+    "true_label": "CWE-254",
+    "predicted_label": "CWE-476",
+    "cwe_info": "CWE-254",
+    "vul_status": "1"
+  },
+  {
+    "code": "DebuggerFunction::~DebuggerFunction() {\n}\n",
+    "true_label": "CWE-264",
+    "predicted_label": "CWE-404",
+    "cwe_info": "CWE-264",
+    "vul_status": "0"
+  },
+  {
+    "code": "static int nfs4_proc_statfs(struct nfs_server *server, struct nfs_fh *fhandle, struct nfs_fsstat *fsstat)\n{\n\tstruct nfs4_exception exception = { };\n\tint err;\n\tdo {\n\t\terr = nfs4_handle_exception(server,\n\t\t\t\t_nfs4_proc_statfs(server, fhandle, fsstat),\n\t\t\t\t&exception);\n\t} while (exception.retry);\n\treturn err;\n}\n",
+    "true_label": "CWE-189",
+    "predicted_label": "CWE-835",
+    "cwe_info": "CWE-189",
+    "vul_status": "0"
+  },
+  {
+    "code": "MagickExport Image *FlopImage(const Image *image,ExceptionInfo *exception)\n{\n#define FlopImageTag  \"Flop/Image\"\n\n  CacheView\n    *flop_view,\n    *image_view;\n\n  Image\n    *flop_image;\n\n  MagickBooleanType\n    status;\n\n  MagickOffsetType\n    progress;\n\n  RectangleInfo\n    page;\n\n  ssize_t\n    y;\n\n  assert(image != (const Image *) NULL);\n  assert(image->signature == MagickCoreSignature);\n  if (image->debug != MagickFalse)\n    (void) LogMagickEvent(TraceEvent,GetMagickModule(),\"%s\",image->filename);\n  assert(exception != (ExceptionInfo *) NULL);\n  assert(exception->signature == MagickCoreSignature);\n  flop_image=CloneImage(image,image->columns,image->rows,MagickTrue,exception);\n  if (flop_image == (Image *) NULL)\n    return((Image *) NULL);\n  /*\n    Flop each row.\n  */\n  status=MagickTrue;\n  progress=0;\n  page=image->page;\n  image_view=AcquireVirtualCacheView(image,exception);\n  flop_view=AcquireAuthenticCacheView(flop_image,exception);\n#if defined(MAGICKCORE_OPENMP_SUPPORT)\n  #pragma omp parallel for schedule(static,4) shared(status) \\\n    magick_threads(image,flop_image,1,1)\n#endif\n  for (y=0; y < (ssize_t) flop_image->rows; y++)\n  {\n    register const Quantum\n      *restrict p;\n\n    register ssize_t\n      x;\n\n    register Quantum\n      *restrict q;\n\n    if (status == MagickFalse)\n      continue;\n    p=GetCacheViewVirtualPixels(image_view,0,y,image->columns,1,exception);\n    q=QueueCacheViewAuthenticPixels(flop_view,0,y,flop_image->columns,1,\n      exception);\n    if ((p == (const Quantum *) NULL) || (q == (Quantum *) NULL))\n      {\n        status=MagickFalse;\n        continue;\n      }\n    q+=GetPixelChannels(flop_image)*flop_image->columns;\n    for (x=0; x < (ssize_t) flop_image->columns; x++)\n    {\n      register ssize_t\n        i;\n\n      q-=GetPixelChannels(flop_image);\n      if (GetPixelReadMask(image,p) == 0)\n        {\n          p+=GetPixelChannels(image);\n          continue;\n        }\n      for (i=0; i < (ssize_t) GetPixelChannels(image); i++)\n      {\n        PixelChannel channel=GetPixelChannelChannel(image,i);\n        PixelTrait traits=GetPixelChannelTraits(image,channel);\n        PixelTrait flop_traits=GetPixelChannelTraits(flop_image,channel);\n        if ((traits == UndefinedPixelTrait) ||\n            (flop_traits == UndefinedPixelTrait))\n          continue;\n        SetPixelChannel(flop_image,channel,p[i],q);\n      }\n      p+=GetPixelChannels(image);\n    }\n    if (SyncCacheViewAuthenticPixels(flop_view,exception) == MagickFalse)\n      status=MagickFalse;\n    if (image->progress_monitor != (MagickProgressMonitor) NULL)\n      {\n        MagickBooleanType\n          proceed;\n\n#if defined(MAGICKCORE_OPENMP_SUPPORT)\n        #pragma omp critical (MagickCore_FlopImage)\n#endif\n        proceed=SetImageProgress(image,FlopImageTag,progress++,image->rows);\n        if (proceed == MagickFalse)\n          status=MagickFalse;\n      }\n  }\n  flop_view=DestroyCacheView(flop_view);\n  image_view=DestroyCacheView(image_view);\n  flop_image->type=image->type;\n  if (page.width != 0)\n    page.x=(ssize_t) (page.width-flop_image->columns-page.x);\n  flop_image->page=page;\n  if (status == MagickFalse)\n    flop_image=DestroyImage(flop_image);\n  return(flop_image);\n}\n",
+    "true_label": "CWE-125",
+    "predicted_label": "CWE-119",
+    "cwe_info": "CWE-125",
+    "vul_status": "0"
+  },
+  {
+    "code": "static void voidMethodShortArgMethod(const v8::FunctionCallbackInfo<v8::Value>& info)\n{\n    ExceptionState exceptionState(ExceptionState::ExecutionContext, \"voidMethodShortArg\", \"TestObjectPython\", info.Holder(), info.GetIsolate());\n    if (UNLIKELY(info.Length() < 1)) {\n        exceptionState.throwTypeError(ExceptionMessages::notEnoughArguments(1, info.Length()));\n        exceptionState.throwIfNeeded();\n        return;\n    }\n    TestObjectPython* imp = V8TestObjectPython::toNative(info.Holder());\n    V8TRYCATCH_EXCEPTION_VOID(int, shortArg, toInt16(info[0], exceptionState), exceptionState);\n    imp->voidMethodShortArg(shortArg);\n}\n",
+    "true_label": "CWE-399",
+    "predicted_label": "CWE-704",
+    "cwe_info": "CWE-399",
+    "vul_status": "0"
+  },
+  {
+    "code": "void CSSStyleSheet::EnableRuleAccessForInspector() {\n  enable_rule_access_for_inspector_ = true;\n}\n",
+    "true_label": "CWE-200",
+    "predicted_label": "CWE-264",
+    "cwe_info": "CWE-200",
+    "vul_status": "0"
+  },
+  {
+    "code": "SpoolssDeletePrinter_r(tvbuff_t *tvb, int offset,\n\t\t\t\t  packet_info *pinfo, proto_tree *tree,\n\t\t\t\t  dcerpc_info *di, guint8 *drep _U_)\n{\n\t/* Parse packet */\n\n\toffset = dissect_nt_policy_hnd(\n\t\ttvb, offset, pinfo, tree, di, drep, hf_hnd, NULL, NULL,\n\t\tFALSE, FALSE);\n\n\toffset = dissect_doserror(\n\t\ttvb, offset, pinfo, tree, di, drep, hf_rc, NULL);\n\n\treturn offset;\n}\n",
+    "true_label": "CWE-399",
+    "predicted_label": "CWE-119",
+    "cwe_info": "CWE-399",
+    "vul_status": "0"
+  },
+  {
+    "code": "    bool HasValues() const {\n      return values_.size() > 0;\n    }\n",
+    "true_label": "CWE-416",
+    "predicted_label": "CWE-754",
+    "cwe_info": "CWE-416",
+    "vul_status": "0"
+  },
+  {
+    "code": "void h264bsdFlushBuffer(storage_t *pStorage)\n{\n\n/* Variables */\n\n/* Code */\n\n    ASSERT(pStorage);\n\n    h264bsdFlushDpb(pStorage->dpb);\n\n}\n",
+    "true_label": "CWE-119",
+    "predicted_label": "CWE-617",
+    "cwe_info": "CWE-119",
+    "vul_status": "0"
+  },
+  {
+    "code": "static void GenerateCLAHELut(const RangeInfo *range_info,\n  const size_t number_bins,unsigned short *lut)\n{\n  ssize_t\n    i;\n\n  unsigned short\n    delta;\n\n  /*\n    Scale input image [intensity min,max] to [0,number_bins-1].\n  */\n  delta=(unsigned short) ((range_info->max-range_info->min)/number_bins+1);\n  for (i=(ssize_t) range_info->min; i <= (ssize_t) range_info->max; i++)\n    lut[i]=(unsigned short) ((i-range_info->min)/delta);\n}\n",
+    "true_label": "CWE-119",
+    "predicted_label": "CWE-119",
+    "cwe_info": "CWE-119",
+    "vul_status": "0"
+  },
+  {
+    "code": "static TRBCCode xhci_disable_ep(XHCIState *xhci, unsigned int slotid,\n                               unsigned int epid)\n{\n    XHCISlot *slot;\n    XHCIEPContext *epctx;\n    int i;\n\n    trace_usb_xhci_ep_disable(slotid, epid);\n    assert(slotid >= 1 && slotid <= xhci->numslots);\n    assert(epid >= 1 && epid <= 31);\n\n    slot = &xhci->slots[slotid-1];\n\n    if (!slot->eps[epid-1]) {\n        DPRINTF(\"xhci: slot %d ep %d already disabled\\n\", slotid, epid);\n        return CC_SUCCESS;\n    }\n\n    xhci_ep_nuke_xfers(xhci, slotid, epid, 0);\n\n    epctx = slot->eps[epid-1];\n\n    if (epctx->nr_pstreams) {\n        xhci_free_streams(epctx);\n    }\n\n    for (i = 0; i < ARRAY_SIZE(epctx->transfers); i++) {\n        usb_packet_cleanup(&epctx->transfers[i].packet);\n    }\n\n    xhci_set_ep_state(xhci, epctx, NULL, EP_DISABLED);\n\n    timer_free(epctx->kick_timer);\n    g_free(epctx);\n    slot->eps[epid-1] = NULL;\n\n    return CC_SUCCESS;\n}\n",
+    "true_label": "CWE-119",
+    "predicted_label": "CWE-476",
+    "cwe_info": "CWE-119",
+    "vul_status": "0"
+  },
+  {
+    "code": "MOCK_IMPL(consensus_path_type_t,\nrouter_have_consensus_path, (void))\n{\n  return have_consensus_path;\n}\n",
+    "true_label": "CWE-200",
+    "predicted_label": "CWE-754",
+    "cwe_info": "CWE-200",
+    "vul_status": "0"
+  },
+  {
+    "code": "cdf_dump_sat(const char *prefix, const cdf_sat_t *sat, size_t size)\n{\n\tsize_t i, j, s = size / sizeof(cdf_secid_t);\n\n\tfor (i = 0; i < sat->sat_len; i++) {\n\t\t(void)fprintf(stderr, \"%s[%\" SIZE_T_FORMAT \"u]:\\n%.6d: \",\n\t\t    prefix, i, i * s);\n\t\tfor (j = 0; j < s; j++) {\n\t\t\t(void)fprintf(stderr, \"%5d, \",\n\t\t\t    CDF_TOLE4(sat->sat_tab[s * i + j]));\n\t\t\tif ((j + 1) % 10 == 0)\n\t\t\t\t(void)fprintf(stderr, \"\\n%.6d: \",\n\t\t\t\t    i * s + j + 1);\n\t\t}\n\t\t(void)fprintf(stderr, \"\\n\");\n\t}\n}\n",
+    "true_label": "CWE-119",
+    "predicted_label": "CWE-125",
+    "cwe_info": "CWE-119",
+    "vul_status": "0"
+  },
+  {
+    "code": "struct page *gfn_to_page(struct kvm *kvm, gfn_t gfn)\n{\n\tkvm_pfn_t pfn;\n\n\tpfn = gfn_to_pfn(kvm, gfn);\n\n\treturn kvm_pfn_to_page(pfn);\n}\n",
+    "true_label": "CWE-416",
+    "predicted_label": "CWE-754",
+    "cwe_info": "CWE-416",
+    "vul_status": "0"
+  },
+  {
+    "code": "  virtual ~RelayCreateTemporary() {\n    if (file_handle_ != base::kInvalidPlatformFileValue)\n      base::FileUtilProxy::Close(message_loop_proxy_, file_handle_, NULL);\n  }\n",
+    "true_label": "CWE-399",
+    "predicted_label": "CWE-404",
+    "cwe_info": "CWE-399",
+    "vul_status": "0"
+  },
+  {
+    "code": "GetCommonLinkProperties(struct upnphttp * h, const char * action, const char * ns)\n{\n\t/* WANAccessType : set depending on the hardware :\n\t * DSL, POTS (plain old Telephone service), Cable, Ethernet */\n\tstatic const char resp[] =\n\t\t\"<u:%sResponse \"\n\t\t\"xmlns:u=\\\"%s\\\">\"\n\t\t\"<NewWANAccessType>%s</NewWANAccessType>\"\n\t\t\"<NewLayer1UpstreamMaxBitRate>%lu</NewLayer1UpstreamMaxBitRate>\"\n\t\t\"<NewLayer1DownstreamMaxBitRate>%lu</NewLayer1DownstreamMaxBitRate>\"\n\t\t\"<NewPhysicalLinkStatus>%s</NewPhysicalLinkStatus>\"\n\t\t\"</u:%sResponse>\";\n\n\tchar body[2048];\n\tint bodylen;\n\tstruct ifdata data;\n\tconst char * status = \"Up\";\t/* Up, Down (Required),\n\t                             * Initializing, Unavailable (Optional) */\n\tconst char * wan_access_type = \"Cable\"; /* DSL, POTS, Cable, Ethernet */\n\tchar ext_ip_addr[INET_ADDRSTRLEN];\n\n\tif((downstream_bitrate == 0) || (upstream_bitrate == 0))\n\t{\n\t\tif(getifstats(ext_if_name, &data) >= 0)\n\t\t{\n\t\t\tif(downstream_bitrate == 0) downstream_bitrate = data.baudrate;\n\t\t\tif(upstream_bitrate == 0) upstream_bitrate = data.baudrate;\n\t\t}\n\t}\n\tif(getifaddr(ext_if_name, ext_ip_addr, INET_ADDRSTRLEN, NULL, NULL) < 0) {\n\t\tstatus = \"Down\";\n\t}\n\tbodylen = snprintf(body, sizeof(body), resp,\n\t    action, ns, /* was \"urn:schemas-upnp-org:service:WANCommonInterfaceConfig:1\" */\n\t    wan_access_type,\n\t    upstream_bitrate, downstream_bitrate,\n\t    status, action);\n\tBuildSendAndCloseSoapResp(h, body, bodylen);\n}\n",
+    "true_label": "CWE-476",
+    "predicted_label": "CWE-134",
+    "cwe_info": "CWE-476",
+    "vul_status": "0"
+  },
+  {
+    "code": "static void classAttributeSetter(v8::Local<v8::Value> jsValue, const v8::PropertyCallbackInfo<void>& info)\n{\n    TestObjectPython* imp = V8TestObjectPython::toNative(info.Holder());\n    V8TRYCATCH_FOR_V8STRINGRESOURCE_VOID(V8StringResource<>, cppValue, jsValue);\n    CustomElementCallbackDispatcher::CallbackDeliveryScope deliveryScope;\n    imp->setAttribute(HTMLNames::classAttr, cppValue);\n}\n",
+    "true_label": "CWE-399",
+    "predicted_label": "CWE-79",
+    "cwe_info": "CWE-399",
+    "vul_status": "0"
+  },
+  {
+    "code": "bool RenderFrameHostImpl::UpdatePendingWebUI(const GURL& dest_url,\n                                             int entry_bindings) {\n  WebUI::TypeID new_web_ui_type =\n      WebUIControllerFactoryRegistry::GetInstance()->GetWebUIType(\n          GetSiteInstance()->GetBrowserContext(), dest_url);\n\n  if (new_web_ui_type == pending_web_ui_type_ ||\n      (should_reuse_web_ui_ && new_web_ui_type == web_ui_type_)) {\n    return false;\n  }\n\n  ClearPendingWebUI();\n\n  if (GetSiteInstance()->GetSiteURL() == GURL(kUnreachableWebDataURL))\n    return true;\n\n  if (new_web_ui_type != WebUI::kNoWebUI) {\n    if (new_web_ui_type == web_ui_type_) {\n      DCHECK(web_ui_);\n      should_reuse_web_ui_ = true;\n    } else {\n      pending_web_ui_ = delegate_->CreateWebUIForRenderFrameHost(dest_url);\n      DCHECK(pending_web_ui_);\n      pending_web_ui_type_ = new_web_ui_type;\n\n      if (entry_bindings != NavigationEntryImpl::kInvalidBindings &&\n          pending_web_ui_->GetBindings() != entry_bindings) {\n        RecordAction(\n            base::UserMetricsAction(\"ProcessSwapBindingsMismatch_RVHM\"));\n        ClearPendingWebUI();\n      }\n    }\n  }\n  DCHECK_EQ(!pending_web_ui_, pending_web_ui_type_ == WebUI::kNoWebUI);\n\n  if (pending_web_ui_ && !render_view_host_->GetProcess()->IsForGuestsOnly()) {\n    int new_bindings = pending_web_ui_->GetBindings();\n    if ((GetEnabledBindings() & new_bindings) != new_bindings) {\n      AllowBindings(new_bindings);\n    }\n  } else if (render_view_host_->is_active()) {\n    bool url_acceptable_for_webui =\n        WebUIControllerFactoryRegistry::GetInstance()->IsURLAcceptableForWebUI(\n            GetSiteInstance()->GetBrowserContext(), dest_url);\n    if (!url_acceptable_for_webui) {\n      CHECK(!ChildProcessSecurityPolicyImpl::GetInstance()->HasWebUIBindings(\n          GetProcess()->GetID()));\n    }\n  }\n  return true;\n}\n",
+    "true_label": "CWE-416",
+    "predicted_label": "CWE-754",
+    "cwe_info": "CWE-416",
+    "vul_status": "0"
+  },
+  {
+    "code": "PHP_FUNCTION(curl_pause)\n{\n\tzend_long       bitmask;\n\tzval       *zid;\n\tphp_curl   *ch;\n\n\tif (zend_parse_parameters(ZEND_NUM_ARGS(), \"rl\", &zid, &bitmask) == FAILURE) {\n\t\treturn;\n\t}\n\n\tif ((ch = (php_curl*)zend_fetch_resource(Z_RES_P(zid), le_curl_name, le_curl)) == NULL) {\n\t\tRETURN_FALSE;\n\t}\n\n\tRETURN_LONG(curl_easy_pause(ch->cp, bitmask));\n}\n",
+    "true_label": "CWE-119",
+    "predicted_label": "CWE-20",
+    "cwe_info": "CWE-119",
+    "vul_status": "0"
+  },
+  {
+    "code": "v8::Local<v8::Object> WebLocalFrameImpl::GlobalProxy() const {\n  return MainWorldScriptContext()->Global();\n}\n",
+    "true_label": "CWE-732",
+    "predicted_label": "CWE-476",
+    "cwe_info": "CWE-732",
+    "vul_status": "0"
+  },
+  {
+    "code": "static void ib_ucm_release_dev(struct device *dev)\n{\n\tstruct ib_ucm_device *ucm_dev;\n\n\tucm_dev = container_of(dev, struct ib_ucm_device, dev);\n\tcdev_del(&ucm_dev->cdev);\n\tif (ucm_dev->devnum < IB_UCM_MAX_DEVICES)\n\t\tclear_bit(ucm_dev->devnum, dev_map);\n\telse\n\t\tclear_bit(ucm_dev->devnum - IB_UCM_MAX_DEVICES, overflow_map);\n\tkfree(ucm_dev);\n}\n",
+    "true_label": "CWE-264",
+    "predicted_label": "CWE-416",
+    "cwe_info": "CWE-264",
+    "vul_status": "0"
+  },
+  {
+    "code": "long long VideoTrack::GetDisplayWidth() const {\n return m_display_width > 0 ? m_display_width : GetWidth();\n}\n",
+    "true_label": "CWE-20",
+    "predicted_label": "CWE-682",
+    "cwe_info": "CWE-20",
+    "vul_status": "0"
+  },
+  {
+    "code": "esis_print(netdissect_options *ndo,\n           const uint8_t *pptr, u_int length)\n{\n\tconst uint8_t *optr;\n\tu_int li,esis_pdu_type,source_address_length, source_address_number;\n\tconst struct esis_header_t *esis_header;\n\n\tif (!ndo->ndo_eflag)\n\t\tND_PRINT((ndo, \"ES-IS\"));\n\n\tif (length <= 2) {\n\t\tND_PRINT((ndo, ndo->ndo_qflag ? \"bad pkt!\" : \"no header at all!\"));\n\t\treturn;\n\t}\n\n\tesis_header = (const struct esis_header_t *) pptr;\n        ND_TCHECK(*esis_header);\n        li = esis_header->length_indicator;\n        optr = pptr;\n\n        /*\n         * Sanity checking of the header.\n         */\n\n        if (esis_header->nlpid != NLPID_ESIS) {\n            ND_PRINT((ndo, \" nlpid 0x%02x packet not supported\", esis_header->nlpid));\n            return;\n        }\n\n        if (esis_header->version != ESIS_VERSION) {\n            ND_PRINT((ndo, \" version %d packet not supported\", esis_header->version));\n            return;\n        }\n\n\tif (li > length) {\n            ND_PRINT((ndo, \" length indicator(%u) > PDU size (%u)!\", li, length));\n            return;\n\t}\n\n\tif (li < sizeof(struct esis_header_t) + 2) {\n            ND_PRINT((ndo, \" length indicator %u < min PDU size:\", li));\n            while (pptr < ndo->ndo_snapend)\n                ND_PRINT((ndo, \"%02X\", *pptr++));\n            return;\n\t}\n\n        esis_pdu_type = esis_header->type & ESIS_PDU_TYPE_MASK;\n\n        if (ndo->ndo_vflag < 1) {\n            ND_PRINT((ndo, \"%s%s, length %u\",\n                   ndo->ndo_eflag ? \"\" : \", \",\n                   tok2str(esis_pdu_values,\"unknown type (%u)\",esis_pdu_type),\n                   length));\n            return;\n        } else\n            ND_PRINT((ndo, \"%slength %u\\n\\t%s (%u)\",\n                   ndo->ndo_eflag ? \"\" : \", \",\n                   length,\n                   tok2str(esis_pdu_values,\"unknown type: %u\", esis_pdu_type),\n                   esis_pdu_type));\n\n        ND_PRINT((ndo, \", v: %u%s\", esis_header->version, esis_header->version == ESIS_VERSION ? \"\" : \"unsupported\" ));\n        ND_PRINT((ndo, \", checksum: 0x%04x\", EXTRACT_16BITS(esis_header->cksum)));\n\n        osi_print_cksum(ndo, pptr, EXTRACT_16BITS(esis_header->cksum), 7, li);\n\n        ND_PRINT((ndo, \", holding time: %us, length indicator: %u\",\n                  EXTRACT_16BITS(esis_header->holdtime), li));\n\n        if (ndo->ndo_vflag > 1)\n            print_unknown_data(ndo, optr, \"\\n\\t\", sizeof(struct esis_header_t));\n\n\tpptr += sizeof(struct esis_header_t);\n\tli -= sizeof(struct esis_header_t);\n\n\tswitch (esis_pdu_type) {\n\tcase ESIS_PDU_REDIRECT: {\n\t\tconst uint8_t *dst, *snpa, *neta;\n\t\tu_int dstl, snpal, netal;\n\n\t\tND_TCHECK(*pptr);\n\t\tif (li < 1) {\n\t\t\tND_PRINT((ndo, \", bad redirect/li\"));\n\t\t\treturn;\n\t\t}\n\t\tdstl = *pptr;\n\t\tpptr++;\n\t\tli--;\n\t\tND_TCHECK2(*pptr, dstl);\n\t\tif (li < dstl) {\n\t\t\tND_PRINT((ndo, \", bad redirect/li\"));\n\t\t\treturn;\n\t\t}\n\t\tdst = pptr;\n\t\tpptr += dstl;\n                li -= dstl;\n\t\tND_PRINT((ndo, \"\\n\\t  %s\", isonsap_string(ndo, dst, dstl)));\n\n\t\tND_TCHECK(*pptr);\n\t\tif (li < 1) {\n\t\t\tND_PRINT((ndo, \", bad redirect/li\"));\n\t\t\treturn;\n\t\t}\n\t\tsnpal = *pptr;\n\t\tpptr++;\n\t\tli--;\n\t\tND_TCHECK2(*pptr, snpal);\n\t\tif (li < snpal) {\n\t\t\tND_PRINT((ndo, \", bad redirect/li\"));\n\t\t\treturn;\n\t\t}\n\t\tsnpa = pptr;\n\t\tpptr += snpal;\n                li -= snpal;\n\t\tND_TCHECK(*pptr);\n\t\tif (li < 1) {\n\t\t\tND_PRINT((ndo, \", bad redirect/li\"));\n\t\t\treturn;\n\t\t}\n\t\tnetal = *pptr;\n\t\tpptr++;\n\t\tND_TCHECK2(*pptr, netal);\n\t\tif (li < netal) {\n\t\t\tND_PRINT((ndo, \", bad redirect/li\"));\n\t\t\treturn;\n\t\t}\n\t\tneta = pptr;\n \t\tpptr += netal;\n                 li -= netal;\n \n\t\tif (netal == 0)\n\t\t\tND_PRINT((ndo, \"\\n\\t  %s\", etheraddr_string(ndo, snpa)));\n \t\telse\n\t\t\tND_PRINT((ndo, \"\\n\\t  %s\", isonsap_string(ndo, neta, netal)));\n \t\tbreak;\n \t}\n \n\tcase ESIS_PDU_ESH:\n            ND_TCHECK(*pptr);\n            if (li < 1) {\n                ND_PRINT((ndo, \", bad esh/li\"));\n                return;\n            }\n            source_address_number = *pptr;\n            pptr++;\n            li--;\n\n            ND_PRINT((ndo, \"\\n\\t  Number of Source Addresses: %u\", source_address_number));\n\n            while (source_address_number > 0) {\n                ND_TCHECK(*pptr);\n            \tif (li < 1) {\n                    ND_PRINT((ndo, \", bad esh/li\"));\n            \t    return;\n            \t}\n                source_address_length = *pptr;\n                pptr++;\n            \tli--;\n\n                ND_TCHECK2(*pptr, source_address_length);\n            \tif (li < source_address_length) {\n                    ND_PRINT((ndo, \", bad esh/li\"));\n            \t    return;\n            \t}\n                ND_PRINT((ndo, \"\\n\\t  NET (length: %u): %s\",\n                       source_address_length,\n                       isonsap_string(ndo, pptr, source_address_length)));\n                pptr += source_address_length;\n                li -= source_address_length;\n                source_address_number--;\n            }\n\n            break;\n\n\tcase ESIS_PDU_ISH: {\n            ND_TCHECK(*pptr);\n            if (li < 1) {\n                ND_PRINT((ndo, \", bad ish/li\"));\n                return;\n            }\n            source_address_length = *pptr;\n            pptr++;\n            li--;\n            ND_TCHECK2(*pptr, source_address_length);\n            if (li < source_address_length) {\n                ND_PRINT((ndo, \", bad ish/li\"));\n                return;\n            }\n            ND_PRINT((ndo, \"\\n\\t  NET (length: %u): %s\", source_address_length, isonsap_string(ndo, pptr, source_address_length)));\n            pptr += source_address_length;\n            li -= source_address_length;\n            break;\n\t}\n\n\tdefault:\n\t\tif (ndo->ndo_vflag <= 1) {\n\t\t\tif (pptr < ndo->ndo_snapend)\n\t\t\t\tprint_unknown_data(ndo, pptr, \"\\n\\t  \", ndo->ndo_snapend - pptr);\n\t\t}\n\t\treturn;\n\t}\n\n        /* now walk the options */\n        while (li != 0) {\n            u_int op, opli;\n            const uint8_t *tptr;\n\n            if (li < 2) {\n                ND_PRINT((ndo, \", bad opts/li\"));\n                return;\n            }\n            ND_TCHECK2(*pptr, 2);\n            op = *pptr++;\n            opli = *pptr++;\n            li -= 2;\n            if (opli > li) {\n                ND_PRINT((ndo, \", opt (%d) too long\", op));\n                return;\n            }\n            li -= opli;\n            tptr = pptr;\n\n            ND_PRINT((ndo, \"\\n\\t  %s Option #%u, length %u, value: \",\n                   tok2str(esis_option_values,\"Unknown\",op),\n                   op,\n                   opli));\n\n            switch (op) {\n\n            case ESIS_OPTION_ES_CONF_TIME:\n                if (opli == 2) {\n                    ND_TCHECK2(*pptr, 2);\n                    ND_PRINT((ndo, \"%us\", EXTRACT_16BITS(tptr)));\n                } else\n                    ND_PRINT((ndo, \"(bad length)\"));\n                break;\n\n            case ESIS_OPTION_PROTOCOLS:\n                while (opli>0) {\n                    ND_TCHECK(*pptr);\n                    ND_PRINT((ndo, \"%s (0x%02x)\",\n                           tok2str(nlpid_values,\n                                   \"unknown\",\n                                   *tptr),\n                           *tptr));\n                    if (opli>1) /* further NPLIDs ? - put comma */\n                        ND_PRINT((ndo, \", \"));\n                    tptr++;\n                    opli--;\n                }\n                break;\n\n                /*\n                 * FIXME those are the defined Options that lack a decoder\n                 * you are welcome to contribute code ;-)\n                 */\n\n            case ESIS_OPTION_QOS_MAINTENANCE:\n            case ESIS_OPTION_SECURITY:\n            case ESIS_OPTION_PRIORITY:\n            case ESIS_OPTION_ADDRESS_MASK:\n            case ESIS_OPTION_SNPA_MASK:\n\n            default:\n                print_unknown_data(ndo, tptr, \"\\n\\t  \", opli);\n                break;\n            }\n            if (ndo->ndo_vflag > 1)\n                print_unknown_data(ndo, pptr, \"\\n\\t  \", opli);\n            pptr += opli;\n        }\ntrunc:\n\treturn;\n}\n",
+    "true_label": "CWE-125",
+    "predicted_label": "CWE-125",
+    "cwe_info": "CWE-125",
+    "vul_status": "1"
+  },
+  {
+    "code": "static int sas_rediscover(struct domain_device *dev, const int phy_id)\n{\n\tstruct expander_device *ex = &dev->ex_dev;\n\tstruct ex_phy *changed_phy = &ex->ex_phy[phy_id];\n\tint res = 0;\n\tint i;\n\tbool last = true;\t/* is this the last phy of the port */\n\n\tSAS_DPRINTK(\"ex %016llx phy%d originated BROADCAST(CHANGE)\\n\",\n\t\t    SAS_ADDR(dev->sas_addr), phy_id);\n\n\tif (SAS_ADDR(changed_phy->attached_sas_addr) != 0) {\n\t\tfor (i = 0; i < ex->num_phys; i++) {\n\t\t\tstruct ex_phy *phy = &ex->ex_phy[i];\n\n\t\t\tif (i == phy_id)\n\t\t\t\tcontinue;\n\t\t\tif (SAS_ADDR(phy->attached_sas_addr) ==\n\t\t\t    SAS_ADDR(changed_phy->attached_sas_addr)) {\n\t\t\t\tSAS_DPRINTK(\"phy%d part of wide port with \"\n\t\t\t\t\t    \"phy%d\\n\", phy_id, i);\n\t\t\t\tlast = false;\n\t\t\t\tbreak;\n\t\t\t}\n\t\t}\n\t\tres = sas_rediscover_dev(dev, phy_id, last);\n\t} else\n\t\tres = sas_discover_new(dev, phy_id);\n\treturn res;\n}\n",
+    "true_label": "CWE-772",
+    "predicted_label": "CWE-125",
+    "cwe_info": "CWE-772",
+    "vul_status": "0"
+  },
+  {
+    "code": "Texture::Texture(GLES2DecoderImpl* decoder)\n    : decoder_(decoder),\n      id_(0) {\n}\n",
+    "true_label": "CWE-119",
+    "predicted_label": "CWE-476",
+    "cwe_info": "CWE-119",
+    "vul_status": "0"
+  },
+  {
+    "code": "static void read_object_list_from_stdin(void)\n{\n\tchar line[40 + 1 + PATH_MAX + 2];\n\tunsigned char sha1[20];\n\n\tfor (;;) {\n\t\tif (!fgets(line, sizeof(line), stdin)) {\n\t\t\tif (feof(stdin))\n\t\t\t\tbreak;\n\t\t\tif (!ferror(stdin))\n\t\t\t\tdie(\"fgets returned NULL, not EOF, not error!\");\n\t\t\tif (errno != EINTR)\n\t\t\t\tdie_errno(\"fgets\");\n\t\t\tclearerr(stdin);\n\t\t\tcontinue;\n\t\t}\n\t\tif (line[0] == '-') {\n\t\t\tif (get_sha1_hex(line+1, sha1))\n\t\t\t\tdie(\"expected edge sha1, got garbage:\\n %s\",\n\t\t\t\t    line);\n\t\t\tadd_preferred_base(sha1);\n\t\t\tcontinue;\n\t\t}\n\t\tif (get_sha1_hex(line, sha1))\n\t\t\tdie(\"expected sha1, got garbage:\\n %s\", line);\n\n\t\tadd_preferred_base_object(line+41);\n\t\tadd_object_entry(sha1, 0, line+41, 0);\n\t}\n}\n",
+    "true_label": "CWE-119",
+    "predicted_label": "CWE-119",
+    "cwe_info": "CWE-119",
+    "vul_status": "0"
+  },
+  {
+    "code": "FLAC__bool frame_sync_(FLAC__StreamDecoder *decoder)\n{\n\tFLAC__uint32 x;\n\tFLAC__bool first = true;\n\n /* If we know the total number of samples in the stream, stop if we've read that many. */\n /* This will stop us, for example, from wasting time trying to sync on an ID3V1 tag. */\n if(FLAC__stream_decoder_get_total_samples(decoder) > 0) {\n if(decoder->private_->samples_decoded >= FLAC__stream_decoder_get_total_samples(decoder)) {\n\t\t\tdecoder->protected_->state = FLAC__STREAM_DECODER_END_OF_STREAM;\n return true;\n }\n }\n\n /* make sure we're byte aligned */\n if(!FLAC__bitreader_is_consumed_byte_aligned(decoder->private_->input)) {\n if(!FLAC__bitreader_read_raw_uint32(decoder->private_->input, &x, FLAC__bitreader_bits_left_for_byte_alignment(decoder->private_->input)))\n return false; /* read_callback_ sets the state for us */\n }\n\n while(1) {\n if(decoder->private_->cached) {\n\t\t\tx = (FLAC__uint32)decoder->private_->lookahead;\n\t\t\tdecoder->private_->cached = false;\n }\n else {\n if(!FLAC__bitreader_read_raw_uint32(decoder->private_->input, &x, 8))\n return false; /* read_callback_ sets the state for us */\n }\n if(x == 0xff) { /* MAGIC NUMBER for the first 8 frame sync bits */\n\t\t\tdecoder->private_->header_warmup[0] = (FLAC__byte)x;\n if(!FLAC__bitreader_read_raw_uint32(decoder->private_->input, &x, 8))\n return false; /* read_callback_ sets the state for us */\n\n /* we have to check if we just read two 0xff's in a row; the second may actually be the beginning of the sync code */\n /* else we have to check if the second byte is the end of a sync code */\n if(x == 0xff) { /* MAGIC NUMBER for the first 8 frame sync bits */\n\t\t\t\tdecoder->private_->lookahead = (FLAC__byte)x;\n\t\t\t\tdecoder->private_->cached = true;\n }\n else if(x >> 1 == 0x7c) { /* MAGIC NUMBER for the last 6 sync bits and reserved 7th bit */\n\t\t\t\tdecoder->private_->header_warmup[1] = (FLAC__byte)x;\n\t\t\t\tdecoder->protected_->state = FLAC__STREAM_DECODER_READ_FRAME;\n return true;\n }\n }\n if(first) {\n\t\t\tsend_error_to_client_(decoder, FLAC__STREAM_DECODER_ERROR_STATUS_LOST_SYNC);\n\t\t\tfirst = false;\n }\n }\n\n return true;\n}\n",
+    "true_label": "CWE-119",
+    "predicted_label": "CWE-835",
+    "cwe_info": "CWE-119",
+    "vul_status": "0"
+  },
+  {
+    "code": "void GLES2DecoderImpl::DoVertexAttrib2fv(GLuint index,\n                                         const volatile GLfloat* v) {\n  GLfloat t[4] = { v[0], v[1], 0.0f, 1.0f, };\n  if (SetVertexAttribValue(\"glVertexAttrib2fv\", index, t)) {\n    state_.SetGenericVertexAttribBaseType(\n        index, SHADER_VARIABLE_FLOAT);\n    api()->glVertexAttrib2fvFn(index, t);\n  }\n}\n",
+    "true_label": "CWE-416",
+    "predicted_label": "CWE-125",
+    "cwe_info": "CWE-416",
+    "vul_status": "0"
+  },
+  {
+    "code": "get_tmfromtime(struct tm *tm, time_t *t)\n{\n#if HAVE_LOCALTIME_R\n\ttzset();\n\tlocaltime_r(t, tm);\n#elif HAVE__LOCALTIME64_S\n\t_localtime64_s(tm, t);\n#else\n\tmemcpy(tm, localtime(t), sizeof(*tm));\n#endif\n}\n",
+    "true_label": "CWE-190",
+    "predicted_label": "CWE-476",
+    "cwe_info": "CWE-190",
+    "vul_status": "0"
+  },
+  {
+    "code": "check_key (struct key *key, const struct key_type *kt)\n{\n  if (kt->cipher)\n    {\n      /*\n       * Check for zero key\n       */\n      if (key_is_zero(key, kt))\n\treturn false;\n\n      /*\n       * Check for weak or semi-weak DES keys.\n       */\n      {\n\tconst int ndc = key_des_num_cblocks (kt->cipher);\n\tif (ndc)\n\t  return key_des_check (key->cipher, kt->cipher_length, ndc);\n\telse\n\t  return true;\n      }\n    }\n  return true;\n}\n",
+    "true_label": "CWE-200",
+    "predicted_label": "CWE-310",
+    "cwe_info": "CWE-200",
+    "vul_status": "0"
+  },
+  {
+    "code": "static void php_free_ps_font(zend_rsrc_list_entry *rsrc TSRMLS_DC)\n{\n\tint *font = (int *) rsrc->ptr;\n\n\tT1_DeleteFont(*font);\n\tefree(font);\n}\n",
+    "true_label": "CWE-254",
+    "predicted_label": "CWE-416",
+    "cwe_info": "CWE-254",
+    "vul_status": "0"
+  },
+  {
+    "code": "static void php_imagettftext_common(INTERNAL_FUNCTION_PARAMETERS, int mode, int extended)\n{\n\tzval *IM, *EXT = NULL;\n\tgdImagePtr im=NULL;\n\tlong col = -1, x = -1, y = -1;\n\tint str_len, fontname_len, i, brect[8];\n\tdouble ptsize, angle;\n\tchar *str = NULL, *fontname = NULL;\n\tchar *error = NULL;\n\tint argc = ZEND_NUM_ARGS();\n\tgdFTStringExtra strex = {0};\n\n\tif (mode == TTFTEXT_BBOX) {\n\t\tif (argc < 4 || argc > ((extended) ? 5 : 4)) {\n\t\t\tZEND_WRONG_PARAM_COUNT();\n\t\t} else if (zend_parse_parameters(argc TSRMLS_CC, \"ddss|a\", &ptsize, &angle, &fontname, &fontname_len, &str, &str_len, &EXT) == FAILURE) {\n\t\t\tRETURN_FALSE;\n\t\t}\n\t} else {\n\t\tif (argc < 8 || argc > ((extended) ? 9 : 8)) {\n\t\t\tZEND_WRONG_PARAM_COUNT();\n\t\t} else if (zend_parse_parameters(argc TSRMLS_CC, \"rddlllss|a\", &IM, &ptsize, &angle, &x, &y, &col, &fontname, &fontname_len, &str, &str_len, &EXT) == FAILURE) {\n\t\t\tRETURN_FALSE;\n\t\t}\n\t\tZEND_FETCH_RESOURCE(im, gdImagePtr, &IM, -1, \"Image\", le_gd);\n\t}\n\n\t/* convert angle to radians */\n\tangle = angle * (M_PI/180);\n\n\tif (extended && EXT) {\t/* parse extended info */\n\t\tHashPosition pos;\n\n\t\t/* walk the assoc array */\n\t\tzend_hash_internal_pointer_reset_ex(HASH_OF(EXT), &pos);\n\t\tdo {\n\t\t\tzval ** item;\n\t\t\tchar * key;\n\t\t\tulong num_key;\n\n\t\t\tif (zend_hash_get_current_key_ex(HASH_OF(EXT), &key, NULL, &num_key, 0, &pos) != HASH_KEY_IS_STRING) {\n\t\t\t\tcontinue;\n\t\t\t}\n\n\t\t\tif (zend_hash_get_current_data_ex(HASH_OF(EXT), (void **) &item, &pos) == FAILURE) {\n\t\t\t\tcontinue;\n\t\t\t}\n\n\t\t\tif (strcmp(\"linespacing\", key) == 0) {\n\t\t\t\tconvert_to_double_ex(item);\n\t\t\t\tstrex.flags |= gdFTEX_LINESPACE;\n\t\t\t\tstrex.linespacing = Z_DVAL_PP(item);\n\t\t\t}\n\n\t\t} while (zend_hash_move_forward_ex(HASH_OF(EXT), &pos) == SUCCESS);\n\t}\n\n#ifdef VIRTUAL_DIR\n\t{\n\t\tchar tmp_font_path[MAXPATHLEN];\n\n\t\tif (!VCWD_REALPATH(fontname, tmp_font_path)) {\n\t\t\tfontname = NULL;\n\t\t}\n\t}\n#endif /* VIRTUAL_DIR */\n\n\tPHP_GD_CHECK_OPEN_BASEDIR(fontname, \"Invalid font filename\");\n\n#ifdef HAVE_GD_FREETYPE\n\tif (extended) {\n\t\terror = gdImageStringFTEx(im, brect, col, fontname, ptsize, angle, x, y, str, &strex);\n\t}\n\telse\n\t\terror = gdImageStringFT(im, brect, col, fontname, ptsize, angle, x, y, str);\n\n#endif /* HAVE_GD_FREETYPE */\n\n\tif (error) {\n\t\tphp_error_docref(NULL TSRMLS_CC, E_WARNING, \"%s\", error);\n\t\tRETURN_FALSE;\n\t}\n\n\tarray_init(return_value);\n\n\t/* return array with the text's bounding box */\n\tfor (i = 0; i < 8; i++) {\n\t\tadd_next_index_long(return_value, brect[i]);\n\t}\n}\n",
+    "true_label": "CWE-787",
+    "predicted_label": "CWE-22",
+    "cwe_info": "CWE-787",
+    "vul_status": "0"
+  },
+  {
+    "code": "  void Wait() { message_loop_runner_->Run(); }\n",
+    "true_label": "CWE-20",
+    "predicted_label": "CWE-835",
+    "cwe_info": "CWE-20",
+    "vul_status": "0"
+  },
+  {
+    "code": "static struct inet6_dev *ipv6_add_dev(struct net_device *dev)\n{\n\tstruct inet6_dev *ndev;\n\tint err = -ENOMEM;\n\n\tASSERT_RTNL();\n\n\tif (dev->mtu < IPV6_MIN_MTU)\n\t\treturn ERR_PTR(-EINVAL);\n\n\tndev = kzalloc(sizeof(struct inet6_dev), GFP_KERNEL);\n\tif (ndev == NULL)\n\t\treturn ERR_PTR(err);\n\n\trwlock_init(&ndev->lock);\n\tndev->dev = dev;\n\tINIT_LIST_HEAD(&ndev->addr_list);\n\tsetup_timer(&ndev->rs_timer, addrconf_rs_timer,\n\t\t    (unsigned long)ndev);\n\tmemcpy(&ndev->cnf, dev_net(dev)->ipv6.devconf_dflt, sizeof(ndev->cnf));\n\tndev->cnf.mtu6 = dev->mtu;\n\tndev->cnf.sysctl = NULL;\n\tndev->nd_parms = neigh_parms_alloc(dev, &nd_tbl);\n\tif (ndev->nd_parms == NULL) {\n\t\tkfree(ndev);\n\t\treturn ERR_PTR(err);\n\t}\n\tif (ndev->cnf.forwarding)\n\t\tdev_disable_lro(dev);\n\t/* We refer to the device */\n\tdev_hold(dev);\n\n\tif (snmp6_alloc_dev(ndev) < 0) {\n\t\tADBG(KERN_WARNING\n\t\t\t\"%s: cannot allocate memory for statistics; dev=%s.\\n\",\n\t\t\t__func__, dev->name);\n\t\tneigh_parms_release(&nd_tbl, ndev->nd_parms);\n\t\tdev_put(dev);\n\t\tkfree(ndev);\n\t\treturn ERR_PTR(err);\n\t}\n\n\tif (snmp6_register_dev(ndev) < 0) {\n\t\tADBG(KERN_WARNING\n\t\t\t\"%s: cannot create /proc/net/dev_snmp6/%s\\n\",\n\t\t\t__func__, dev->name);\n\t\tgoto err_release;\n\t}\n\n\t/* One reference from device.  We must do this before\n\t * we invoke __ipv6_regen_rndid().\n\t */\n\tin6_dev_hold(ndev);\n\n\tif (dev->flags & (IFF_NOARP | IFF_LOOPBACK))\n\t\tndev->cnf.accept_dad = -1;\n\n#if IS_ENABLED(CONFIG_IPV6_SIT)\n\tif (dev->type == ARPHRD_SIT && (dev->priv_flags & IFF_ISATAP)) {\n\t\tpr_info(\"%s: Disabled Multicast RS\\n\", dev->name);\n\t\tndev->cnf.rtr_solicits = 0;\n\t}\n#endif\n\n\tINIT_LIST_HEAD(&ndev->tempaddr_list);\n\tsetup_timer(&ndev->regen_timer, ipv6_regen_rndid, (unsigned long)ndev);\n\tif ((dev->flags&IFF_LOOPBACK) ||\n\t    dev->type == ARPHRD_TUNNEL ||\n\t    dev->type == ARPHRD_TUNNEL6 ||\n\t    dev->type == ARPHRD_SIT ||\n\t    dev->type == ARPHRD_NONE) {\n\t\tndev->cnf.use_tempaddr = -1;\n\t} else {\n\t\tin6_dev_hold(ndev);\n\t\tipv6_regen_rndid((unsigned long) ndev);\n\t}\n\n\tndev->token = in6addr_any;\n\n\tif (netif_running(dev) && addrconf_qdisc_ok(dev))\n\t\tndev->if_flags |= IF_READY;\n\n\tipv6_mc_init_dev(ndev);\n\tndev->tstamp = jiffies;\n\terr = addrconf_sysctl_register(ndev);\n\tif (err) {\n\t\tipv6_mc_destroy_dev(ndev);\n\t\tdel_timer(&ndev->regen_timer);\n\t\tgoto err_release;\n\t}\n\t/* protected by rtnl_lock */\n\trcu_assign_pointer(dev->ip6_ptr, ndev);\n\n\t/* Join interface-local all-node multicast group */\n\tipv6_dev_mc_inc(dev, &in6addr_interfacelocal_allnodes);\n\n\t/* Join all-node multicast group */\n\tipv6_dev_mc_inc(dev, &in6addr_linklocal_allnodes);\n\n\t/* Join all-router multicast group if forwarding is set */\n\tif (ndev->cnf.forwarding && (dev->flags & IFF_MULTICAST))\n\t\tipv6_dev_mc_inc(dev, &in6addr_linklocal_allrouters);\n\n\treturn ndev;\n\nerr_release:\n\tneigh_parms_release(&nd_tbl, ndev->nd_parms);\n\tndev->dead = 1;\n\tin6_dev_finish_destroy(ndev);\n\treturn ERR_PTR(err);\n}\n",
+    "true_label": "CWE-20",
+    "predicted_label": "CWE-476",
+    "cwe_info": "CWE-20",
+    "vul_status": "0"
+  },
+  {
+    "code": "static void init_once(void *foo)\n{\n\tstruct socket_alloc *ei = (struct socket_alloc *)foo;\n\n\tinode_init_once(&ei->vfs_inode);\n}\n",
+    "true_label": "CWE-399",
+    "predicted_label": "CWE-362",
+    "cwe_info": "CWE-399",
+    "vul_status": "0"
+  },
+  {
+    "code": "bool ExtensionViewGuest::NavigateGuest(const std::string& src,\n                                       bool force_navigation) {\n  GURL url = extension_url_.Resolve(src);\n \n  bool url_not_allowed = (url != GURL(url::kAboutBlankURL)) &&\n      (url.GetOrigin() != extension_url_.GetOrigin());\n   if (!url.is_valid() || url_not_allowed)\n     return NavigateGuest(url::kAboutBlankURL, true /* force_navigation */);\n \n  if (!force_navigation && (url_ == url))\n    return false;\n\n  web_contents()->GetRenderProcessHost()->FilterURL(false, &url);\n  web_contents()->GetController().LoadURL(url, content::Referrer(),\n                                          ui::PAGE_TRANSITION_AUTO_TOPLEVEL,\n                                          std::string());\n\n  url_ = url;\n  return true;\n}\n",
+    "true_label": "CWE-284",
+    "predicted_label": "CWE-20",
+    "cwe_info": "CWE-284",
+    "vul_status": "1"
+  },
+  {
+    "code": "static int nfs4_do_setattr(struct inode *inode, struct rpc_cred *cred,\n\t\t\t   struct nfs_fattr *fattr, struct iattr *sattr,\n\t\t\t   struct nfs4_state *state)\n{\n\tstruct nfs_server *server = NFS_SERVER(inode);\n\tstruct nfs4_exception exception = {\n\t\t.state = state,\n\t\t.inode = inode,\n\t};\n\tint err;\n\tdo {\n\t\terr = _nfs4_do_setattr(inode, cred, fattr, sattr, state);\n\t\tswitch (err) {\n\t\tcase -NFS4ERR_OPENMODE:\n\t\t\tif (state && !(state->state & FMODE_WRITE)) {\n\t\t\t\terr = -EBADF;\n\t\t\t\tif (sattr->ia_valid & ATTR_OPEN)\n\t\t\t\t\terr = -EACCES;\n\t\t\t\tgoto out;\n\t\t\t}\n\t\t}\n\t\terr = nfs4_handle_exception(server, err, &exception);\n\t} while (exception.retry);\nout:\n\treturn err;\n}\n",
+    "true_label": "CWE-119",
+    "predicted_label": "CWE-754",
+    "cwe_info": "CWE-119",
+    "vul_status": "0"
+  },
+  {
+    "code": "force_luks_teardown (Device *device,\n                     Device *cleartext_device,\n                     ForceRemovalCompleteFunc callback,\n                     gpointer user_data)\n{\n  /* first we gotta force remove the clear text device */\n  force_removal (cleartext_device,\n                 force_luks_teardown_cleartext_done,\n                 force_luks_teardown_data_new (device, cleartext_device->priv->dm_name, callback, user_data));\n}\n",
+    "true_label": "CWE-200",
+    "predicted_label": "CWE-754",
+    "cwe_info": "CWE-200",
+    "vul_status": "0"
+  },
+  {
+    "code": "void notify_other(int fd) {\n\tFILE* stream;\n\tint newfd = dup(fd);\n\tif (newfd == -1)\n\t\terrExit(\"dup\");\n\tstream = fdopen(newfd, \"w\");\n\tfprintf(stream, \"arg_noroot=%d\\n\", arg_noroot);\n\tfflush(stream);\n\tfclose(stream);\n}\n",
+    "true_label": "CWE-269",
+    "predicted_label": "CWE-200",
+    "cwe_info": "CWE-269",
+    "vul_status": "0"
+  },
+  {
+    "code": "bool DevToolsAgent::exposeV8DebuggerProtocol() {\n  return expose_v8_debugger_protocol_;\n}\n",
+    "true_label": "CWE-20",
+    "predicted_label": "CWE-200",
+    "cwe_info": "CWE-20",
+    "vul_status": "0"
+  },
+  {
+    "code": "static void conditionalLongAttributeAttributeGetter(const v8::PropertyCallbackInfo<v8::Value>& info)\n{\n    TestObjectPython* imp = V8TestObjectPython::toNative(info.Holder());\n    v8SetReturnValueInt(info, imp->conditionalLongAttribute());\n}\n",
+    "true_label": "CWE-399",
+    "predicted_label": "CWE-476",
+    "cwe_info": "CWE-399",
+    "vul_status": "0"
+  },
+  {
+    "code": "net::Error NetErrorFromString(const std::string& error, bool* ok) {\n  *ok = true;\n  if (error == Network::ErrorReasonEnum::Failed)\n    return net::ERR_FAILED;\n  if (error == Network::ErrorReasonEnum::Aborted)\n    return net::ERR_ABORTED;\n  if (error == Network::ErrorReasonEnum::TimedOut)\n    return net::ERR_TIMED_OUT;\n  if (error == Network::ErrorReasonEnum::AccessDenied)\n    return net::ERR_ACCESS_DENIED;\n  if (error == Network::ErrorReasonEnum::ConnectionClosed)\n    return net::ERR_CONNECTION_CLOSED;\n  if (error == Network::ErrorReasonEnum::ConnectionReset)\n    return net::ERR_CONNECTION_RESET;\n  if (error == Network::ErrorReasonEnum::ConnectionRefused)\n    return net::ERR_CONNECTION_REFUSED;\n  if (error == Network::ErrorReasonEnum::ConnectionAborted)\n    return net::ERR_CONNECTION_ABORTED;\n  if (error == Network::ErrorReasonEnum::ConnectionFailed)\n    return net::ERR_CONNECTION_FAILED;\n  if (error == Network::ErrorReasonEnum::NameNotResolved)\n    return net::ERR_NAME_NOT_RESOLVED;\n  if (error == Network::ErrorReasonEnum::InternetDisconnected)\n    return net::ERR_INTERNET_DISCONNECTED;\n  if (error == Network::ErrorReasonEnum::AddressUnreachable)\n    return net::ERR_ADDRESS_UNREACHABLE;\n  *ok = false;\n  return net::ERR_FAILED;\n}\n",
+    "true_label": "CWE-20",
+    "predicted_label": "CWE-754",
+    "cwe_info": "CWE-20",
+    "vul_status": "0"
+  },
+  {
+    "code": "do_auxv_note(struct magic_set *ms, unsigned char *nbuf, uint32_t type,\n    int swap, uint32_t namesz __attribute__((__unused__)),\n    uint32_t descsz __attribute__((__unused__)),\n    size_t noff __attribute__((__unused__)), size_t doff,\n    int *flags, size_t size __attribute__((__unused__)), int clazz,\n    int fd, off_t ph_off, int ph_num, off_t fsize)\n{\n#ifdef ELFCORE\n\tAux32Info auxv32;\n\tAux64Info auxv64;\n\tsize_t elsize = xauxv_sizeof;\n\tconst char *tag;\n\tint is_string;\n\tsize_t nval;\n\n\tif ((*flags & (FLAGS_IS_CORE|FLAGS_DID_CORE_STYLE)) !=\n\t    (FLAGS_IS_CORE|FLAGS_DID_CORE_STYLE))\n\t\treturn 0;\n\n\tswitch (*flags & FLAGS_CORE_STYLE) {\n\tcase OS_STYLE_SVR4:\n\t\tif (type != NT_AUXV)\n\t\t\treturn 0;\n\t\tbreak;\n#ifdef notyet\n\tcase OS_STYLE_NETBSD:\n\t\tif (type != NT_NETBSD_CORE_AUXV)\n\t\t\treturn 0;\n\t\tbreak;\n\tcase OS_STYLE_FREEBSD:\n\t\tif (type != NT_FREEBSD_PROCSTAT_AUXV)\n\t\t\treturn 0;\n\t\tbreak;\n#endif\n\tdefault:\n\t\treturn 0;\n\t}\n\n\t*flags |= FLAGS_DID_AUXV;\n\n\tnval = 0;\n\tfor (size_t off = 0; off + elsize <= descsz; off += elsize) {\n\t\tmemcpy(xauxv_addr, &nbuf[doff + off], xauxv_sizeof);\n\t\t/* Limit processing to 50 vector entries to prevent DoS */\n\t\tif (nval++ >= 50) {\n\t\t\tfile_error(ms, 0, \"Too many ELF Auxv elements\");\n\t\t\treturn 1;\n\t\t}\n\n\t\tswitch(xauxv_type) {\n\t\tcase AT_LINUX_EXECFN:\n\t\t\tis_string = 1;\n\t\t\ttag = \"execfn\";\n\t\t\tbreak;\n\t\tcase AT_LINUX_PLATFORM:\n\t\t\tis_string = 1;\n\t\t\ttag = \"platform\";\n\t\t\tbreak;\n\t\tcase AT_LINUX_UID:\n\t\t\tis_string = 0;\n\t\t\ttag = \"real uid\";\n\t\t\tbreak;\n\t\tcase AT_LINUX_GID:\n\t\t\tis_string = 0;\n\t\t\ttag = \"real gid\";\n\t\t\tbreak;\n\t\tcase AT_LINUX_EUID:\n\t\t\tis_string = 0;\n\t\t\ttag = \"effective uid\";\n\t\t\tbreak;\n\t\tcase AT_LINUX_EGID:\n\t\t\tis_string = 0;\n\t\t\ttag = \"effective gid\";\n\t\t\tbreak;\n\t\tdefault:\n\t\t\tis_string = 0;\n\t\t\ttag = NULL;\n\t\t\tbreak;\n\t\t}\n\n\t\tif (tag == NULL)\n\t\t\tcontinue;\n\n\t\tif (is_string) {\n\t\t\tchar buf[256];\n\t\t\tssize_t buflen;\n\t\t\tbuflen = get_string_on_virtaddr(ms, swap, clazz, fd,\n\t\t\t    ph_off, ph_num, fsize, xauxv_val, buf, sizeof(buf));\n\n\t\t\tif (buflen == 0)\n\t\t\t\tcontinue;\n\t\t\t\n\t\t\tif (file_printf(ms, \", %s: '%s'\", tag, buf) == -1)\n\t\t\t\treturn 0;\n\t\t} else {\n\t\t\tif (file_printf(ms, \", %s: %d\", tag, (int) xauxv_val)\n\t\t\t    == -1)\n\t\t\t\treturn 0;\n\t\t}\n\t}\n\treturn 1;\n#else\n\treturn 0;\n#endif\n}\n",
+    "true_label": "CWE-125",
+    "predicted_label": "CWE-119",
+    "cwe_info": "CWE-125",
+    "vul_status": "0"
+  },
+  {
+    "code": "void FS_PureServerSetLoadedPaks( const char *pakSums, const char *pakNames ) {\n\tint\t\ti, c, d;\n\n\tCmd_TokenizeString( pakSums );\n\n\tc = Cmd_Argc();\n\tif ( c > MAX_SEARCH_PATHS ) {\n\t\tc = MAX_SEARCH_PATHS;\n\t}\n\n\tfs_numServerPaks = c;\n\n\tfor ( i = 0 ; i < c ; i++ ) {\n\t\tfs_serverPaks[i] = atoi( Cmd_Argv( i ) );\n\t}\n\n\tif (fs_numServerPaks) {\n\t\tCom_DPrintf( \"Connected to a pure server.\\n\" );\n\t}\n\telse\n\t{\n\t\tif (fs_reordered)\n\t\t{\n\t\t\tCom_DPrintf( \"FS search reorder is required\\n\" );\n\t\t\tFS_Restart(fs_checksumFeed);\n\t\t\treturn;\n\t\t}\n\t}\n\n\tfor ( i = 0 ; i < c ; i++ ) {\n\t\tif (fs_serverPakNames[i]) {\n\t\t\tZ_Free(fs_serverPakNames[i]);\n\t\t}\n\t\tfs_serverPakNames[i] = NULL;\n\t}\n\tif ( pakNames && *pakNames ) {\n\t\tCmd_TokenizeString( pakNames );\n\n\t\td = Cmd_Argc();\n\t\tif ( d > MAX_SEARCH_PATHS ) {\n\t\t\td = MAX_SEARCH_PATHS;\n\t\t}\n\n\t\tfor ( i = 0 ; i < d ; i++ ) {\n\t\t\tfs_serverPakNames[i] = CopyString( Cmd_Argv( i ) );\n\t\t}\n\t}\n}\n",
+    "true_label": "CWE-269",
+    "predicted_label": "CWE-119",
+    "cwe_info": "CWE-269",
+    "vul_status": "0"
+  },
+  {
+    "code": "static int ath6kl_init_netdev_wmi(struct net_device *dev)\n{\n\treturn __ath6kl_init_netdev(dev);\n}\n",
+    "true_label": "CWE-264",
+    "predicted_label": "CWE-754",
+    "cwe_info": "CWE-264",
+    "vul_status": "0"
+  },
+  {
+    "code": "void SelectionEditor::SetSelection(const SelectionInDOMTree& new_selection) {\n  new_selection.AssertValidFor(GetDocument());\n  DCHECK_NE(selection_, new_selection);\n  ClearDocumentCachedRange();\n  MarkCacheDirty();\n  selection_ = new_selection;\n}\n",
+    "true_label": "CWE-119",
+    "predicted_label": "CWE-617",
+    "cwe_info": "CWE-119",
+    "vul_status": "0"
+  },
+  {
+    "code": "static void svm_queue_exception(struct kvm_vcpu *vcpu, unsigned nr,\n\t\t\t\tbool has_error_code, u32 error_code,\n\t\t\t\tbool reinject)\n{\n\tstruct vcpu_svm *svm = to_svm(vcpu);\n\n\t/*\n\t * If we are within a nested VM we'd better #VMEXIT and let the guest\n\t * handle the exception\n\t */\n\tif (!reinject &&\n\t    nested_svm_check_exception(svm, nr, has_error_code, error_code))\n\t\treturn;\n\n\tif (nr == BP_VECTOR && !static_cpu_has(X86_FEATURE_NRIPS)) {\n\t\tunsigned long rip, old_rip = kvm_rip_read(&svm->vcpu);\n\n\t\t/*\n\t\t * For guest debugging where we have to reinject #BP if some\n\t\t * INT3 is guest-owned:\n\t\t * Emulate nRIP by moving RIP forward. Will fail if injection\n\t\t * raises a fault that is not intercepted. Still better than\n\t\t * failing in all cases.\n\t\t */\n\t\tskip_emulated_instruction(&svm->vcpu);\n\t\trip = kvm_rip_read(&svm->vcpu);\n\t\tsvm->int3_rip = rip + svm->vmcb->save.cs.base;\n\t\tsvm->int3_injected = rip - old_rip;\n\t}\n\n\tsvm->vmcb->control.event_inj = nr\n\t\t| SVM_EVTINJ_VALID\n\t\t| (has_error_code ? SVM_EVTINJ_VALID_ERR : 0)\n\t\t| SVM_EVTINJ_TYPE_EXEPT;\n\tsvm->vmcb->control.event_inj_err = error_code;\n}\n",
+    "true_label": "CWE-264",
+    "predicted_label": "CWE-754",
+    "cwe_info": "CWE-264",
+    "vul_status": "0"
+  },
+  {
+    "code": "void TestDataReductionProxyConfig::SetIsCaptivePortal(bool is_captive_portal) {\n  is_captive_portal_ = is_captive_portal;\n}\n",
+    "true_label": "CWE-20",
+    "predicted_label": "CWE-754",
+    "cwe_info": "CWE-20",
+    "vul_status": "0"
+  },
+  {
+    "code": "static bool has_intersects_mems_allowed(struct task_struct *start,\n\t\t\t\t\tconst nodemask_t *mask)\n{\n\tstruct task_struct *tsk;\n\tbool ret = false;\n\n\trcu_read_lock();\n\tfor_each_thread(start, tsk) {\n\t\tif (mask) {\n\t\t\t/*\n\t\t\t * If this is a mempolicy constrained oom, tsk's\n\t\t\t * cpuset is irrelevant.  Only return true if its\n\t\t\t * mempolicy intersects current, otherwise it may be\n\t\t\t * needlessly killed.\n\t\t\t */\n\t\t\tret = mempolicy_nodemask_intersects(tsk, mask);\n\t\t} else {\n\t\t\t/*\n\t\t\t * This is not a mempolicy constrained oom, so only\n\t\t\t * check the mems of tsk's cpuset.\n\t\t\t */\n\t\t\tret = cpuset_mems_allowed_intersects(current, tsk);\n\t\t}\n\t\tif (ret)\n\t\t\tbreak;\n\t}\n\trcu_read_unlock();\n\n\treturn ret;\n}\n",
+    "true_label": "CWE-416",
+    "predicted_label": "CWE-362",
+    "cwe_info": "CWE-416",
+    "vul_status": "0"
+  },
+  {
+    "code": "mrb_dup(mrb_state *mrb, int fd, mrb_bool *failed)\n{\n  int new_fd;\n\n  *failed = FALSE;\n  if (fd < 0)\n    return fd;\n\n  new_fd = dup(fd);\n  if (new_fd == -1) *failed = TRUE;\n  return new_fd;\n}\n",
+    "true_label": "CWE-416",
+    "predicted_label": "CWE-754",
+    "cwe_info": "CWE-416",
+    "vul_status": "0"
+  },
+  {
+    "code": "void AudioOutputDevice::Pause(bool flush) {\n  message_loop()->PostTask(FROM_HERE,\n      base::Bind(&AudioOutputDevice::PauseOnIOThread, this, flush));\n}\n",
+    "true_label": "CWE-362",
+    "predicted_label": "CWE-362",
+    "cwe_info": "CWE-362",
+    "vul_status": "0"
+  },
+  {
+    "code": "KEYVALUE* AddAvailableProperty(cmsIT8* it8, const char* Key, WRITEMODE as)\n{\n    return AddToList(it8, &it8->ValidKeywords, Key, NULL, NULL, as);\n}\n",
+    "true_label": "CWE-190",
+    "predicted_label": "CWE-476",
+    "cwe_info": "CWE-190",
+    "vul_status": "0"
+  },
+  {
+    "code": "static u64 __get_raw_cpu_id(u64 ctx, u64 A, u64 X, u64 r4, u64 r5)\n{\n\treturn raw_smp_processor_id();\n}\n",
+    "true_label": "CWE-189",
+    "predicted_label": "CWE-754",
+    "cwe_info": "CWE-189",
+    "vul_status": "0"
+  },
+  {
+    "code": "static const char *set_expect_strict(cmd_parms *cmd, void *dummy, int arg)\n{\n    core_server_config *conf =\n        ap_get_core_module_config(cmd->server->module_config);\n\n    if (arg) {\n        conf->http_expect_strict = AP_HTTP_EXPECT_STRICT_ENABLE;\n    } else {\n        conf->http_expect_strict = AP_HTTP_EXPECT_STRICT_DISABLE;\n    }\n    return NULL;\n}\n",
+    "true_label": "CWE-416",
+    "predicted_label": "CWE-20",
+    "cwe_info": "CWE-416",
+    "vul_status": "0"
+  },
+  {
+    "code": "cmsFloat64Number CMSEXPORT cmsIT8GetDataRowColDbl(cmsHANDLE hIT8, int row, int col)\n{\n    const char* Buffer;\n\n    Buffer = cmsIT8GetDataRowCol(hIT8, row, col);\n\n    if (Buffer == NULL) return 0.0;\n\n    return ParseFloatNumber(Buffer);\n}\n",
+    "true_label": "CWE-190",
+    "predicted_label": "CWE-754",
+    "cwe_info": "CWE-190",
+    "vul_status": "0"
+  },
+  {
+    "code": "int pdo_stmt_describe_columns(pdo_stmt_t *stmt TSRMLS_DC) /* {{{ */\n{\n\tint col;\n\n\tstmt->columns = ecalloc(stmt->column_count, sizeof(struct pdo_column_data));\n\n\tfor (col = 0; col < stmt->column_count; col++) {\n\t\tif (!stmt->methods->describer(stmt, col TSRMLS_CC)) {\n\t\t\treturn 0;\n\t\t}\n\n\t\t/* if we are applying case conversions on column names, do so now */\n\t\tif (stmt->dbh->native_case != stmt->dbh->desired_case && stmt->dbh->desired_case != PDO_CASE_NATURAL) {\n\t\t\tchar *s = stmt->columns[col].name;\n\n\t\t\tswitch (stmt->dbh->desired_case) {\n\t\t\t\tcase PDO_CASE_UPPER:\n\t\t\t\t\twhile (*s != '\\0') {\n\t\t\t\t\t\t*s = toupper(*s);\n\t\t\t\t\t\ts++;\n\t\t\t\t\t}\n\t\t\t\t\tbreak;\n\t\t\t\tcase PDO_CASE_LOWER:\n\t\t\t\t\twhile (*s != '\\0') {\n\t\t\t\t\t\t*s = tolower(*s);\n\t\t\t\t\t\ts++;\n\t\t\t\t\t}\n\t\t\t\t\tbreak;\n\t\t\t\tdefault:\n\t\t\t\t\t;\n\t\t\t}\n\t\t}\n\n#if 0\n\t\t/* update the column index on named bound parameters */\n\t\tif (stmt->bound_params) {\n\t\t\tstruct pdo_bound_param_data *param;\n\n\t\t\tif (SUCCESS == zend_hash_find(stmt->bound_params, stmt->columns[col].name,\n\t\t\t\t\t\tstmt->columns[col].namelen, (void**)&param)) {\n\t\t\t\tparam->paramno = col;\n\t\t\t}\n\t\t}\n#endif\n\t\tif (stmt->bound_columns) {\n\t\t\tstruct pdo_bound_param_data *param;\n\n\t\t\tif (SUCCESS == zend_hash_find(stmt->bound_columns, stmt->columns[col].name,\n\t\t\t\t\t\tstmt->columns[col].namelen, (void**)&param)) {\n\t\t\t\tparam->paramno = col;\n\t\t\t}\n\t\t}\n\n\t}\n\treturn 1;\n}\n/* }}} */\n",
+    "true_label": "CWE-476",
+    "predicted_label": "CWE-119",
+    "cwe_info": "CWE-476",
+    "vul_status": "0"
+  },
+  {
+    "code": "count_exec_stack(i_ctx_t *i_ctx_p, bool include_marks)\n{\n    uint count = ref_stack_count(&e_stack);\n\n    if (!include_marks) {\n        uint i;\n\n        for (i = count; i--;)\n            if (r_has_type_attrs(ref_stack_index(&e_stack, (long)i),\n                                 t_null, a_executable))\n                --count;\n    }\n    return count;\n}\n",
+    "true_label": "CWE-200",
+    "predicted_label": "CWE-682",
+    "cwe_info": "CWE-200",
+    "vul_status": "0"
+  },
+  {
+    "code": "evdns_getaddrinfo(struct evdns_base *dns_base,\n    const char *nodename, const char *servname,\n    const struct evutil_addrinfo *hints_in,\n    evdns_getaddrinfo_cb cb, void *arg)\n{\n\tstruct evdns_getaddrinfo_request *data;\n\tstruct evutil_addrinfo hints;\n\tstruct evutil_addrinfo *res = NULL;\n\tint err;\n\tint port = 0;\n\tint want_cname = 0;\n\n\tif (!dns_base) {\n\t\tdns_base = current_base;\n\t\tif (!dns_base) {\n\t\t\tlog(EVDNS_LOG_WARN,\n\t\t\t    \"Call to getaddrinfo_async with no \"\n\t\t\t    \"evdns_base configured.\");\n\t\t\tcb(EVUTIL_EAI_FAIL, NULL, arg); /* ??? better error? */\n\t\t\treturn NULL;\n\t\t}\n\t}\n\n\t/* If we _must_ answer this immediately, do so. */\n\tif ((hints_in && (hints_in->ai_flags & EVUTIL_AI_NUMERICHOST))) {\n\t\tres = NULL;\n\t\terr = evutil_getaddrinfo(nodename, servname, hints_in, &res);\n\t\tcb(err, res, arg);\n\t\treturn NULL;\n\t}\n\n\tif (hints_in) {\n\t\tmemcpy(&hints, hints_in, sizeof(hints));\n\t} else {\n\t\tmemset(&hints, 0, sizeof(hints));\n\t\thints.ai_family = PF_UNSPEC;\n\t}\n\n\tevutil_adjust_hints_for_addrconfig_(&hints);\n\n\t/* Now try to see if we _can_ answer immediately. */\n\t/* (It would be nice to do this by calling getaddrinfo directly, with\n\t * AI_NUMERICHOST, on plaforms that have it, but we can't: there isn't\n\t * a reliable way to distinguish the \"that wasn't a numeric host!\" case\n\t * from any other EAI_NONAME cases.) */\n\terr = evutil_getaddrinfo_common_(nodename, servname, &hints, &res, &port);\n\tif (err != EVUTIL_EAI_NEED_RESOLVE) {\n\t\tcb(err, res, arg);\n\t\treturn NULL;\n\t}\n\n\t/* If there is an entry in the hosts file, we should give it now. */\n\tif (!evdns_getaddrinfo_fromhosts(dns_base, nodename, &hints, port, &res)) {\n\t\tcb(0, res, arg);\n\t\treturn NULL;\n\t}\n\n\t/* Okay, things are serious now. We're going to need to actually\n\t * launch a request.\n\t */\n\tdata = mm_calloc(1,sizeof(struct evdns_getaddrinfo_request));\n\tif (!data) {\n\t\tcb(EVUTIL_EAI_MEMORY, NULL, arg);\n\t\treturn NULL;\n\t}\n\n\tmemcpy(&data->hints, &hints, sizeof(data->hints));\n\tdata->port = (ev_uint16_t)port;\n\tdata->ipv4_request.type = DNS_IPv4_A;\n\tdata->ipv6_request.type = DNS_IPv6_AAAA;\n\tdata->user_cb = cb;\n\tdata->user_data = arg;\n\tdata->evdns_base = dns_base;\n\n\twant_cname = (hints.ai_flags & EVUTIL_AI_CANONNAME);\n\n\t/* If we are asked for a PF_UNSPEC address, we launch two requests in\n\t * parallel: one for an A address and one for an AAAA address.  We\n\t * can't send just one request, since many servers only answer one\n\t * question per DNS request.\n\t *\n\t * Once we have the answer to one request, we allow for a short\n\t * timeout before we report it, to see if the other one arrives.  If\n\t * they both show up in time, then we report both the answers.\n\t *\n\t * If too many addresses of one type time out or fail, we should stop\n\t * launching those requests. (XXX we don't do that yet.)\n\t */\n\n\tif (hints.ai_family != PF_INET6) {\n\t\tlog(EVDNS_LOG_DEBUG, \"Sending request for %s on ipv4 as %p\",\n\t\t    nodename, &data->ipv4_request);\n\n\t\tdata->ipv4_request.r = evdns_base_resolve_ipv4(dns_base,\n\t\t    nodename, 0, evdns_getaddrinfo_gotresolve,\n\t\t    &data->ipv4_request);\n\t\tif (want_cname && data->ipv4_request.r)\n\t\t\tdata->ipv4_request.r->current_req->put_cname_in_ptr =\n\t\t\t    &data->cname_result;\n\t}\n\tif (hints.ai_family != PF_INET) {\n\t\tlog(EVDNS_LOG_DEBUG, \"Sending request for %s on ipv6 as %p\",\n\t\t    nodename, &data->ipv6_request);\n\n\t\tdata->ipv6_request.r = evdns_base_resolve_ipv6(dns_base,\n\t\t    nodename, 0, evdns_getaddrinfo_gotresolve,\n\t\t    &data->ipv6_request);\n\t\tif (want_cname && data->ipv6_request.r)\n\t\t\tdata->ipv6_request.r->current_req->put_cname_in_ptr =\n\t\t\t    &data->cname_result;\n\t}\n\n\tevtimer_assign(&data->timeout, dns_base->event_base,\n\t    evdns_getaddrinfo_timeout_cb, data);\n\n\tif (data->ipv4_request.r || data->ipv6_request.r) {\n\t\treturn data;\n\t} else {\n\t\tmm_free(data);\n\t\tcb(EVUTIL_EAI_FAIL, NULL, arg);\n\t\treturn NULL;\n\t}\n}\n",
+    "true_label": "CWE-125",
+    "predicted_label": "CWE-476",
+    "cwe_info": "CWE-125",
+    "vul_status": "0"
+  },
+  {
+    "code": "__add_xml_object(xmlNode * parent, xmlNode * target, xmlNode * patch)\n{\n    xmlNode *patch_child = NULL;\n    xmlNode *target_child = NULL;\n    xmlAttrPtr xIter = NULL;\n\n    const char *id = NULL;\n    const char *name = NULL;\n    const char *value = NULL;\n\n    if (patch == NULL) {\n        return;\n    } else if (parent == NULL && target == NULL) {\n        return;\n    }\n\n    /* check for XML_DIFF_MARKER in a child */\n    value = crm_element_value(patch, XML_DIFF_MARKER);\n    if (target == NULL\n        && value != NULL\n        && strcmp(value, \"added:top\") == 0) {\n        id = ID(patch);\n        name = crm_element_name(patch);\n        crm_trace(\"We are the root of the addition: %s.id=%s\", name, id);\n        add_node_copy(parent, patch);\n        return;\n\n    } else if(target == NULL) {\n        id = ID(patch);\n        name = crm_element_name(patch);\n        crm_err(\"Could not locate: %s.id=%s\", name, id);\n        return;\n    }\n\n    if (target->type == XML_COMMENT_NODE) {\n        add_xml_comment(parent, target, patch);\n    }\n\n    name = crm_element_name(target);\n    CRM_CHECK(name != NULL, return);\n    CRM_CHECK(safe_str_eq(crm_element_name(target), crm_element_name(patch)), return);\n    CRM_CHECK(safe_str_eq(ID(target), ID(patch)), return);\n\n    for (xIter = crm_first_attr(patch); xIter != NULL; xIter = xIter->next) {\n        const char *p_name = (const char *)xIter->name;\n        const char *p_value = crm_element_value(patch, p_name);\n\n        xml_remove_prop(target, p_name); /* Preserve the patch order */\n        crm_xml_add(target, p_name, p_value);\n    }\n\n    /* changes to child objects */\n    for (patch_child = __xml_first_child(patch); patch_child != NULL;\n         patch_child = __xml_next(patch_child)) {\n\n        if (patch_child->type == XML_COMMENT_NODE) {\n            target_child = find_xml_comment(target, patch_child);\n\n        } else {\n            target_child = find_entity(target, crm_element_name(patch_child), ID(patch_child));\n        }\n\n        __add_xml_object(target, target_child, patch_child);\n    }\n}\n",
+    "true_label": "CWE-264",
+    "predicted_label": "CWE-119",
+    "cwe_info": "CWE-264",
+    "vul_status": "0"
+  },
+  {
+    "code": "void SyncTest::SetProxyConfig(net::URLRequestContextGetter* context_getter,\n                              const net::ProxyConfig& proxy_config) {\n  base::WaitableEvent done(false, false);\n  BrowserThread::PostTask(\n      BrowserThread::IO, FROM_HERE,\n      base::Bind(&SetProxyConfigCallback, &done,\n                 make_scoped_refptr(context_getter), proxy_config));\n  done.Wait();\n}\n",
+    "true_label": "CWE-362",
+    "predicted_label": "CWE-362",
+    "cwe_info": "CWE-362",
+    "vul_status": "0"
+  },
+  {
+    "code": "R_API int r_bin_file_cur_set_plugin(RBinFile *binfile, RBinPlugin *plugin) {\n\tif (binfile && binfile->o) {\n\t\tbinfile->o->plugin = plugin;\n\t\treturn true;\n\t}\n\treturn false;\n}\n",
+    "true_label": "CWE-125",
+    "predicted_label": "CWE-476",
+    "cwe_info": "CWE-125",
+    "vul_status": "0"
+  },
+  {
+    "code": "void KeyboardOverlayUIHTMLSource::StartDataRequest(const std::string& path,\n                                                   bool is_incognito,\n                                                   int request_id) {\n  DictionaryValue localized_strings;\n  for (size_t i = 0; i < arraysize(kI18nContentToMessage); ++i) {\n    localized_strings.SetString(\n        kI18nContentToMessage[i].i18n_content,\n        l10n_util::GetStringUTF16(kI18nContentToMessage[i].message));\n  }\n\n  static const base::StringPiece keyboard_overlay_html(\n      ResourceBundle::GetSharedInstance().GetRawDataResource(\n          IDR_KEYBOARD_OVERLAY_HTML));\n  std::string full_html = jstemplate_builder::GetI18nTemplateHtml(\n      keyboard_overlay_html, &localized_strings);\n\n  SendResponse(request_id, base::RefCountedString::TakeString(&full_html));\n}\n",
+    "true_label": "CWE-264",
+    "predicted_label": "CWE-79",
+    "cwe_info": "CWE-264",
+    "vul_status": "0"
+  },
+  {
+    "code": "void BookmarkManagerView::ShowImportBookmarksFileChooser() {\n  if (select_file_dialog_.get())\n    select_file_dialog_->ListenerDestroyed();\n\n  SelectFileDialog::FileTypeInfo file_type_info;\n  file_type_info.extensions.resize(1);\n  file_type_info.extensions[0].push_back(FILE_PATH_LITERAL(\"html\"));\n  file_type_info.extensions[0].push_back(FILE_PATH_LITERAL(\"htm\"));\n  file_type_info.include_all_files = true;\n  select_file_dialog_ = SelectFileDialog::Create(this);\n  select_file_dialog_->SelectFile(\n      SelectFileDialog::SELECT_OPEN_FILE, std::wstring(),\n      FilePath(FILE_PATH_LITERAL(\"bookmarks.html\")), &file_type_info, 0,\n      std::wstring(), GetWidget()->GetNativeView(),\n      reinterpret_cast<void*>(IDS_BOOKMARK_MANAGER_IMPORT_MENU));\n}\n",
+    "true_label": "CWE-399",
+    "predicted_label": "CWE-22",
+    "cwe_info": "CWE-399",
+    "vul_status": "0"
+  },
+  {
+    "code": "bool FrameLoader::CancelProvisionalLoaderForNewNavigation(\n    bool cancel_scheduled_navigations) {\n  bool had_placeholder_client_document_loader =\n      provisional_document_loader_ && !provisional_document_loader_->DidStart();\n\n  if (had_placeholder_client_document_loader)\n    provisional_document_loader_->SetSentDidFinishLoad();\n\n  frame_->GetDocument()->Abort();\n  if (!frame_->GetPage())\n    return false;\n\n  DetachDocumentLoader(provisional_document_loader_);\n  if (!frame_->GetPage())\n    return false;\n\n  progress_tracker_->ProgressStarted();\n\n  if (!had_placeholder_client_document_loader || cancel_scheduled_navigations)\n    frame_->GetNavigationScheduler().Cancel();\n\n  return true;\n}\n",
+    "true_label": "CWE-20",
+    "predicted_label": "CWE-476",
+    "cwe_info": "CWE-20",
+    "vul_status": "0"
+  },
+  {
+    "code": "concat_opt_anc_info(OptAnc* to, OptAnc* left, OptAnc* right,\n                    OnigLen left_len, OnigLen right_len)\n{\n  clear_opt_anc_info(to);\n\n  to->left = left->left;\n  if (left_len == 0) {\n    to->left |= right->left;\n  }\n\n  to->right = right->right;\n  if (right_len == 0) {\n    to->right |= left->right;\n  }\n  else {\n    to->right |= (left->right & ANCR_PREC_READ_NOT);\n  }\n}\n",
+    "true_label": "CWE-476",
+    "predicted_label": "CWE-682",
+    "cwe_info": "CWE-476",
+    "vul_status": "0"
+  },
+  {
+    "code": "MagickExport void *AcquireAlignedMemory(const size_t count,const size_t quantum)\n{\n#define AlignedExtent(size,alignment) \\\n  (((size)+((alignment)-1)) & ~((alignment)-1))\n\n  size_t\n    alignment,\n    extent,\n    size;\n\n  void\n    *memory;\n\n  size=count*quantum;\n  if ((count == 0) || (quantum != (size/count)))\n    {\n      errno=ENOMEM;\n      return((void *) NULL);\n    }\n  memory=NULL;\n  alignment=CACHE_LINE_SIZE;\n  extent=AlignedExtent(size,alignment);\n  if ((size == 0) || (alignment < sizeof(void *)) || (extent < size))\n    return((void *) NULL);\n#if defined(MAGICKCORE_HAVE_POSIX_MEMALIGN)\n  if (posix_memalign(&memory,alignment,extent) != 0)\n    memory=NULL;\n#elif defined(MAGICKCORE_HAVE__ALIGNED_MALLOC)\n  memory=_aligned_malloc(extent,alignment);\n#else\n  {\n    void\n      *p;\n\n    extent=(size+alignment-1)+sizeof(void *);\n    if (extent > size)\n      {\n        p=malloc(extent);\n        if (p != NULL)\n          {\n            memory=(void *) AlignedExtent((size_t) p+sizeof(void *),alignment);\n            *((void **) memory-1)=p;\n          }\n      }\n  }\n#endif\n  return(memory);\n}\n",
+    "true_label": "CWE-189",
+    "predicted_label": "CWE-190",
+    "cwe_info": "CWE-189",
+    "vul_status": "0"
+  },
+  {
+    "code": "JsVar *jspGetNamedVariable(const char *tokenName) {\n  JsVar *a = JSP_SHOULD_EXECUTE ? jspeiFindInScopes(tokenName) : 0;\n  if (JSP_SHOULD_EXECUTE && !a) {\n    /* Special case! We haven't found the variable, so check out\n     * and see if it's one of our builtins...  */\n    if (jswIsBuiltInObject(tokenName)) {\n      JsVar *obj = jswFindBuiltInFunction(0, tokenName);\n      if (!obj)\n        obj = jspNewBuiltin(tokenName);\n      if (obj) { // not out of memory\n        a = jsvAddNamedChild(execInfo.root, obj, tokenName);\n        jsvUnLock(obj);\n      }\n    } else {\n      a = jswFindBuiltInFunction(0, tokenName);\n      if (!a) {\n        /* Variable doesn't exist! JavaScript says we should create it\n         * (we won't add it here. This is done in the assignment operator)*/\n        a = jsvMakeIntoVariableName(jsvNewFromString(tokenName), 0);\n      }\n    }\n  }\n  return a;\n}\n",
+    "true_label": "CWE-125",
+    "predicted_label": "CWE-754",
+    "cwe_info": "CWE-125",
+    "vul_status": "0"
+  },
+  {
+    "code": "PluginProcessHost* PluginServiceImpl::FindOrStartNpapiPluginProcess(\n    int render_process_id,\n    const FilePath& plugin_path) {\n  DCHECK(BrowserThread::CurrentlyOn(BrowserThread::IO));\n\n  if (filter_ && !filter_->CanLoadPlugin(render_process_id, plugin_path))\n    return NULL;\n\n  PluginProcessHost* plugin_host = FindNpapiPluginProcess(plugin_path);\n  if (plugin_host)\n    return plugin_host;\n\n  webkit::WebPluginInfo info;\n  if (!GetPluginInfoByPath(plugin_path, &info)) {\n    return NULL;\n  }\n\n  scoped_ptr<PluginProcessHost> new_host(new PluginProcessHost());\n  if (!new_host->Init(info)) {\n    NOTREACHED();  // Init is not expected to fail.\n    return NULL;\n  }\n  return new_host.release();\n}\n",
+    "true_label": "CWE-287",
+    "predicted_label": "CWE-754",
+    "cwe_info": "CWE-287",
+    "vul_status": "0"
+  },
+  {
+    "code": "static int nf_tables_dump_sets(struct sk_buff *skb, struct netlink_callback *cb)\n{\n\tconst struct nft_set *set;\n\tunsigned int idx, s_idx = cb->args[0];\n\tstruct nft_af_info *afi;\n\tstruct nft_table *table, *cur_table = (struct nft_table *)cb->args[2];\n\tstruct net *net = sock_net(skb->sk);\n\tint cur_family = cb->args[3];\n\tstruct nft_ctx *ctx = cb->data, ctx_set;\n\n\tif (cb->args[1])\n\t\treturn skb->len;\n\n\trcu_read_lock();\n\tcb->seq = net->nft.base_seq;\n\n\tlist_for_each_entry_rcu(afi, &net->nft.af_info, list) {\n\t\tif (ctx->afi && ctx->afi != afi)\n\t\t\tcontinue;\n\n\t\tif (cur_family) {\n\t\t\tif (afi->family != cur_family)\n\t\t\t\tcontinue;\n\n\t\t\tcur_family = 0;\n\t\t}\n\t\tlist_for_each_entry_rcu(table, &afi->tables, list) {\n\t\t\tif (ctx->table && ctx->table != table)\n\t\t\t\tcontinue;\n\n\t\t\tif (cur_table) {\n\t\t\t\tif (cur_table != table)\n\t\t\t\t\tcontinue;\n\n\t\t\t\tcur_table = NULL;\n\t\t\t}\n\t\t\tidx = 0;\n\t\t\tlist_for_each_entry_rcu(set, &table->sets, list) {\n\t\t\t\tif (idx < s_idx)\n\t\t\t\t\tgoto cont;\n\n\t\t\t\tctx_set = *ctx;\n\t\t\t\tctx_set.table = table;\n\t\t\t\tctx_set.afi = afi;\n\t\t\t\tif (nf_tables_fill_set(skb, &ctx_set, set,\n\t\t\t\t\t\t       NFT_MSG_NEWSET,\n\t\t\t\t\t\t       NLM_F_MULTI) < 0) {\n\t\t\t\t\tcb->args[0] = idx;\n\t\t\t\t\tcb->args[2] = (unsigned long) table;\n\t\t\t\t\tcb->args[3] = afi->family;\n\t\t\t\t\tgoto done;\n\t\t\t\t}\n\t\t\t\tnl_dump_check_consistent(cb, nlmsg_hdr(skb));\ncont:\n\t\t\t\tidx++;\n\t\t\t}\n\t\t\tif (s_idx)\n\t\t\t\ts_idx = 0;\n\t\t}\n\t}\n\tcb->args[1] = 1;\ndone:\n\trcu_read_unlock();\n\treturn skb->len;\n}\n",
+    "true_label": "CWE-19",
+    "predicted_label": "CWE-362",
+    "cwe_info": "CWE-19",
+    "vul_status": "0"
+  }
+]

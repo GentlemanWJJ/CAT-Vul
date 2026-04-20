@@ -211,21 +211,15 @@ class TextDataset(Dataset):
         elif file_type == "test":
             file_path = args.test_data_file
         self.examples = []
-        if dataset=="csv":
-            df = pd.read_csv(file_path)
-            funcs = df["func_before"].tolist()
-            labels = df["CWE ID"].tolist()
-            groups = df["cwe_abstract_group"].tolist()
-        elif dataset == "json":
-            df = pd.read_json(file_path)
-            funcs = df["func"].tolist()
+        df = pd.read_json(file_path)
+        funcs = df["func"].tolist()
+        if args.data_type == "cwe":
             cwe_labels = df["cwe"].tolist()
-            vul_labels = df["vul"].tolist()
             groups = [cwe_map[cwe][3] for cwe in cwe_labels]
+            label = [cwe_label_map[cwe][1] for cwe in cwe_labels]
         if args.data_type == "vul":
-                label = [[1,0] if l == 1 else [0,1] for l in vul_labels]
-        elif args.data_type == "cwe":
-                label = [cwe_label_map[cwe][1] for cwe in cwe_labels]
+            vul_labels = df["vul"].tolist()
+            label = [[1,0] if l == 1 else [0,1] for l in vul_labels]
         self.examples = convert_examples_to_features(
             funcs, label, groups, tokenizer, args
         )
@@ -539,7 +533,7 @@ def evaluate(args, model, tokenizer, eval_dataset, eval_when_training=False):
     acc = accuracy_score(y_trues, y_preds)
     precision = precision_score(y_trues, y_preds, average="macro")
     recall = recall_score(y_trues, y_preds, average="macro")
-    f1 = f1_score(y_trues, y_preds, average="macro")
+    f1 = f1_score(y_trues, y_preds, average="weighted")
     result = {
         "eval_acc": float(acc),
         "eval_precision": float(precision),
@@ -695,11 +689,10 @@ def main():
     
     # Define parameter search space
     param_grid = {
-        # 'epsilon': [1e-4,5e-4, 1e-5,5e-5,1e-6],
-        'lambda_fgsm': [0.01,0.05,0.1,0.15,0.2],
-        # 'contrastive_tau': [0.02,0.05, 0.8,0.1,0.12,0.15,0.18,0.2],
-        # 'loss_alpha': [0.0,0.05,0.1,0.15,0.2]
-        # 'contrastive_tau': [0.05,0.1, 0.2, 0.3,0.5,1.0]
+        # 'epsilon': [1e-6,5e-6, 1e-5,5e-5,1e-4],
+        # 'lambda_fgsm': [0.01,0.05,0.1,0.15,0.2],
+        'loss_alpha': [0.0,0.05,0.1,0.15,0.2]
+        # 'contrastive_tau': [0.05,0.1, 0.2,0.3,0.5],
     }
     
     # Setup CUDA, GPU

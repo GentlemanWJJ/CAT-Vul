@@ -64,7 +64,7 @@ class InputFeatures(object):
 
 
 class TextDataset(Dataset):
-    def __init__(self, tokenizer, args, cwe_label_map, file_type,dataset):
+    def __init__(self, tokenizer, args, cwe_label_map, file_type):
         self.args = args
         if file_type == "train":
             file_path = args.train_data_file
@@ -72,16 +72,10 @@ class TextDataset(Dataset):
             file_path = args.eval_data_file
         elif file_type == "test":
             file_path = args.test_data_file
-        if dataset=="csv":
-            df = pd.read_csv(file_path)
-            funcs = df["func_before"].tolist()
-            labels = df["CWE ID"].tolist()
-            groups = df["cwe_abstract_group"].tolist()
-        elif dataset == "json":
-            df = pd.read_json(file_path)
-            funcs = df["func"].tolist()
-            cwe_labels = df["cwe"].tolist()
-            vul_labels = df["vul"].tolist()
+        df = pd.read_json(file_path)
+        funcs = df["func"].tolist()
+        cwe_labels = df["cwe"].tolist()
+        vul_labels = df["vul"].tolist()
         if args.data_type == "vul":
                 label = [[1,0] if l == 1 else [0,1] for l in vul_labels]
         elif args.data_type == "cwe":
@@ -500,9 +494,11 @@ def main():
                         help="random seed for initialization")
     parser.add_argument('--epochs', type=int, default=1,
                         help="training epochs")
+    parser.add_argument("--data_type", default="cwe", type=str, help="cwe or vul")
+
     args = parser.parse_args()
     # Setup CUDA, GPU
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    device = torch.device("cuda:1" if torch.cuda.is_available() else "cpu")
     args.n_gpu = 1 #torch.cuda.device_count()
     args.device = device
 
@@ -523,8 +519,8 @@ def main():
     
     # Training
     if args.do_train:
-        train_dataset = TextDataset(tokenizer, args, cwe_label_map, file_type='train', dataset=args.dataset)
-        eval_dataset = TextDataset(tokenizer, args, cwe_label_map, file_type='eval', dataset=args.dataset)
+        train_dataset = TextDataset(tokenizer, args, cwe_label_map, file_type='train')
+        eval_dataset = TextDataset(tokenizer, args, cwe_label_map, file_type='eval')
         train(args, train_dataset, model, tokenizer, eval_dataset, train_dataset.cwe_label_map)
     # Evaluation
     results = {}
@@ -533,7 +529,7 @@ def main():
         output_dir = os.path.join(args.output_dir, '{}'.format(checkpoint_prefix))  
         model.load_state_dict(torch.load(output_dir, map_location=args.device))
         model.to(args.device)
-        test_dataset = TextDataset(tokenizer, args, cwe_label_map, file_type='test', dataset=args.dataset)
+        test_dataset = TextDataset(tokenizer, args, cwe_label_map, file_type='test')
         y_trues, y_preds = test(args, model, tokenizer, test_dataset)
     return results
 

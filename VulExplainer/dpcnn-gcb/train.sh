@@ -1,21 +1,20 @@
 python main.py \
     --output_dir=./saved_models \
-    --model_name=model.bin \
+    --model_name=b0.8156208277703605 \
     --tokenizer_name=microsoft/graphcodebert-base \
     --model_name_or_path=microsoft/graphcodebert-base \
-    --train_data_file=../../data/bigvul/train.json \
-    --eval_data_file=../../data/bigvul/val.json \
-    --test_data_file=../../data/bigvul/test.json \
-    --dataset=json \
+    --train_data_file=../../data/megavul/train.json \
+    --eval_data_file=../../data/megavul/val.json \
+    --test_data_file=../../data/megavul/test.json \
     --data_type=cwe \
-    --do_test \
+    --do_train \
     --block_size 512 \
     --epochs 30 \
-    --train_batch_size 128 \
-    --eval_batch_size 128 \
-    --learning_rate 2e-3 \
+    --train_batch_size 32 \
+    --eval_batch_size 32 \
+    --learning_rate 1e-4 \
     --max_grad_norm 1.0 \
     --evaluate_during_training \
     --hidden_size 256 \
-    --early_stopping_patience 10 \
+    --early_stopping_patience 5 \
     --seed 123456  2>&1 | tee train.log

@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+from pyexpat import features
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -13,29 +14,29 @@ class Model(nn.Module):
         self.tokenizer = tokenizer
         self.args = args
         self.emb_dim = encoder.config.hidden_size
-        self.dim_channel=getattr(args, "hidden_size", 256)  
+        self.dim_channel=256
+        self.hidden_size=768
         self.epsilon = getattr(args, "epsilon", 5e-5)  # FGSM扰动系数
         self.lambda_fgsm = getattr(args, "lambda_fgsm", 0.1)  # 对抗训练损失权重
         self.tau = getattr(args, "contrastive_tau", 0.1)  # 对比学习温度系数τ
         self.alpha = getattr(args, "loss_alpha", 0.1)   # 层次分类损失权重α
-        # self.dim_channel=args.hidden_size
-        # self.epsilon = args.epsilon  # FGSM扰动系数
-        # self.lambda_fgsm = args.lambda_fgsm  # 对抗训练损失权重
-        # self.tau = args.contrastive_tau
-        # self.alpha = args.loss_alpha   # 层次分类损失权重α
         self.conv_region = nn.Conv2d(1, self.dim_channel, (3, self.emb_dim), stride=1)
         self.conv = nn.Conv2d(self.dim_channel, self.dim_channel, (3, 1), stride=1)
         self.max_pool = nn.MaxPool2d(kernel_size=(3, 1), stride=2)
         self.padding1 = nn.ZeroPad2d((0, 0, 1, 1))  # top bottom
         self.padding2 = nn.ZeroPad2d((0, 0, 0, 1))  # bottom
         self.relu = nn.ReLU()
-        self.fc_labels = nn.Linear(self.dim_channel, num_class)
-        self.fc_groups = nn.Linear(self.dim_channel, 6)
+        # self.fc_labels = nn.Linear(self.dim_channel, num_class)
+        # self.fc_groups = nn.Linear(self.dim_channel, 6)
+        self.fc_labels = nn.Linear(self.dim_channel+self.hidden_size, num_class)
+        self.fc_groups = nn.Linear(self.dim_channel+self.hidden_size, 6)
+        # self.fc_labels = nn.Linear(self.hidden_size, num_class)
+        # self.fc_groups = nn.Linear(self.hidden_size, 6)
         self.dropout = nn.Dropout(0.1)
         self.bn_1 = nn.BatchNorm2d(num_features=self.dim_channel)
         self.bn_2 = nn.BatchNorm2d(num_features=self.dim_channel)
 
-    def _forward(self, x):
+    def dpcnn_forward(self, x):
         x = x.unsqueeze(1) 
         x = self.conv_region(x) 
 
@@ -80,17 +81,13 @@ class Model(nn.Module):
         if batch_size <= 1:
             # batch_size=1 时无法构造负样本，直接返回 0
             return clean_feat.new_tensor(0.0)
-
         # L2 归一化
         clean_norm = F.normalize(clean_feat, p=2, dim=1)
         adv_norm = F.normalize(adv_feat, p=2, dim=1)
-
         # 拼接得到 2B 个表示
         reps = torch.cat([clean_norm, adv_norm], dim=0)  # [2B, dim]
-
         # 相似度矩阵 [2B, 2B]
         sim_matrix = torch.matmul(reps, reps.t()) / self.tau
-
         # 自身相似度不参与 softmax
         self_mask = torch.eye(2 * batch_size, dtype=torch.bool, device=reps.device)
         sim_matrix = sim_matrix.masked_fill(self_mask, float("-inf"))
@@ -104,7 +101,6 @@ class Model(nn.Module):
             pos_indices[batch_size:] -= batch_size
             loss_ctr = F.cross_entropy(sim_matrix, pos_indices)
             return loss_ctr
-
         # ---------- 情况二：使用粗标签的 Supervised Contrastive ----------
         # group_ids: [batch_size] 或 one-hot [batch_size, num_groups]
         if group_ids.dim() > 1:
@@ -145,7 +141,7 @@ class Model(nn.Module):
         - 计算 InfoNCE 对比损失
         - 最终总损失：
             L = (1-λ)/2 * (L_CE^v + L_CE^{v+r}) + λ * L_ctr
-          其中 λ 由参数 lambda_fgsm 控制，epsilon 为 FGSM 扰动步长。
+          其中 λ 由参数 lambda_fgsm 控制,epsilon 为 FGSM 扰动步长。
         """
         nodes_mask = position_idx.eq(0)
         token_mask = position_idx.ge(2)
@@ -161,7 +157,10 @@ class Model(nn.Module):
             inputs_embeddings * (~nodes_mask)[:, :, None]
             + avg_embeddings * nodes_mask[:, :, None]
         )
-        features = self._forward(embeddings)
+        features_dpcnn = self.dpcnn_forward(embeddings)
+        features_gcb = self.encoder(inputs_embeds=embeddings, attention_mask=attn_mask, position_ids=position_idx).last_hidden_state
+        features = torch.cat([features_dpcnn, features_gcb[:, 0, :]], dim=1)
+        # features = features_gcb[:, 0, :]
         logits = self.fc_labels(features)
         if labels is None:
             return F.softmax(logits, dim=-1)
@@ -170,7 +169,6 @@ class Model(nn.Module):
         if hierarchical:
             group_logits = self.fc_groups(features)
             groups_loss = loss_fct(group_logits, groups.argmax(-1))
-            # loss = self.alpha * loss + (1.0 - self.alpha) * groups_loss
             loss = self.alpha * groups_loss + (1.0 - self.alpha) * loss
         if not contrastive:
             return loss
@@ -185,19 +183,20 @@ class Model(nn.Module):
         adv_embeddings = embeddings + self.epsilon * grads / grads_norm
 
         # 对抗样本前向
-        adv_features = self._forward(adv_embeddings)
+        adv_features_dpcnn = self.dpcnn_forward(adv_embeddings)
+        adv_features_gcb = self.encoder(inputs_embeds=adv_embeddings, attention_mask=attn_mask, position_ids=position_idx).last_hidden_state
+        adv_features = torch.cat([adv_features_dpcnn, adv_features_gcb[:, 0, :]], dim=1)
+        # adv_features = adv_features_gcb[:, 0, :]
         adv_logits = self.fc_labels(adv_features)
         loss_adv = loss_fct(adv_logits, labels)
         if hierarchical:
             adv_groups_logits = self.fc_groups(adv_features)
             groups_loss_adv = loss_fct(adv_groups_logits, groups.argmax(-1))
-            # loss_adv = self.alpha * loss_adv + (1.0 - self.alpha) * groups_loss_adv
             loss_adv = self.alpha * groups_loss_adv + (1.0 - self.alpha) * loss_adv
             loss_ctr = self.InfoNCE(features, adv_features, group_ids=groups)
         else:   
             loss_ctr = self.InfoNCE(features, adv_features)
 
-        # 总损失：图片中的公式
         loss = (1 - self.lambda_fgsm) * 0.5 * (loss + loss_adv) + self.lambda_fgsm * loss_ctr
         return loss
 

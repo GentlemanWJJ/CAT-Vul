@@ -1,0 +1,40 @@
+{
+  "best_score": 0.7819,
+  "best_params": {
+    "epsilon": 5e-05
+  },
+  "all_results": {
+    "{'epsilon': 1e-06}": {
+      "test_acc": 0.7748,
+      "test_precision": 0.7751,
+      "test_recall": 0.7287,
+      "test_f1": 0.7746
+    },
+    "{'epsilon': 5e-6}": {
+      "test_acc": 0.7747,
+      "test_precision": 0.7664,
+      "test_recall": 0.7383,
+      "test_f1": 0.7744
+    },
+    "{'epsilon': 1e-05}": {
+      "test_acc": 0.7752,
+      "test_precision": 0.7711,
+      "test_recall": 0.7224,
+      "test_f1": 0.7748
+    },
+    "{'epsilon': 5e-05}": {
+      "test_acc": 0.7819,
+      "test_precision": 0.7782,
+      "test_recall": 0.7301,
+      "test_f1": 0.7814
+    },
+    "{'epsilon': 0.0001}": {
+      "test_acc": 0.7728,
+      "test_precision": 0.7796,
+      "test_recall": 0.7350,
+      "test_f1": 0.7724
+    }
+  },
+  "current_combination": 5,
+  "total_combinations": 5
+}
