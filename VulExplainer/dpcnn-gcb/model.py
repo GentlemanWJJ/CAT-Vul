@@ -16,8 +16,10 @@ class Model(nn.Module):
         self.emb_dim = encoder.config.hidden_size
         self.dim_channel=256
         self.hidden_size=768
-        self.epsilon = getattr(args, "epsilon", 5e-5)  # FGSM扰动系数
+        self.epsilon = getattr(args, "epsilon", 5e-5)  # FGSM/PGD扰动系数
         self.lambda_fgsm = getattr(args, "lambda_fgsm", 0.1)  # 对抗训练损失权重
+        self.pgd_k = getattr(args, "pgd_k", 3)  # PGD迭代步数
+        self.pgd_alpha = getattr(args, "pgd_alpha", 1e-5)  # PGD单步步长
         self.tau = getattr(args, "contrastive_tau", 0.1)  # 对比学习温度系数τ
         self.alpha = getattr(args, "loss_alpha", 0.1)   # 层次分类损失权重α
         self.conv_region = nn.Conv2d(1, self.dim_channel, (3, self.emb_dim), stride=1)
@@ -133,15 +135,52 @@ class Model(nn.Module):
         loss_ctr = -mean_log_prob_pos.mean()
         return loss_ctr
 
-    def forward(self, source_ids, position_idx, attn_mask, labels, groups, contrastive=True,hierarchical=True):
+    def pgd_attack(self, embeddings, attn_mask, position_idx, labels, groups, hierarchical=True):
         """
-        支持基于 FGSM 的对抗 + 对比学习训练。
+        PGD对抗攻击:多步迭代生成对抗样本
+        - 初始化扰动 delta = 0
+        - 迭代 K 步:计算梯度 -> 更新扰动 -> 投影到 epsilon 球内
+        - 返回对抗样本的 embedding
+        """
+        delta = torch.zeros_like(embeddings, requires_grad=True)
+        
+        for _ in range(self.pgd_k):
+            adv_embeddings = embeddings + delta
+            adv_features_dpcnn = self.dpcnn_forward(adv_embeddings)
+            adv_features_gcb = self.encoder(
+                inputs_embeds=adv_embeddings, 
+                attention_mask=attn_mask, 
+                position_ids=position_idx
+            ).last_hidden_state
+            adv_features = torch.cat([adv_features_dpcnn, adv_features_gcb[:, 0, :]], dim=1)
+            adv_logits = self.fc_labels(adv_features)
+            
+            loss_adv = nn.CrossEntropyLoss()(adv_logits, labels)
+            if hierarchical:
+                adv_groups_logits = self.fc_groups(adv_features)
+                groups_loss_adv = nn.CrossEntropyLoss()(adv_groups_logits, groups.argmax(-1))
+                loss_adv = self.alpha * groups_loss_adv + (1.0 - self.alpha) * loss_adv
+            
+            grad = torch.autograd.grad(loss_adv, delta, create_graph=False)[0]
+            grad_norm = torch.norm(grad, p=2, dim=-1, keepdim=True) + 1e-8
+            grad_normalized = grad / grad_norm
+            
+            with torch.no_grad():
+                delta.data.add_(self.pgd_alpha * grad_normalized)
+                delta.data.clamp_(-self.epsilon, self.epsilon)
+        
+        return embeddings + delta
+
+    def forward(self, source_ids, position_idx, attn_mask, labels, groups, contrastive=True, hierarchical=True, use_pgd=True):
+        """
+        支持基于 FGSM/PGD 的对抗 + 对比学习训练。
         - 生成干净样本与对抗样本的表示
         - 计算交叉熵损失 (干净 + 对抗)
         - 计算 InfoNCE 对比损失
         - 最终总损失：
             L = (1-λ)/2 * (L_CE^v + L_CE^{v+r}) + λ * L_ctr
-          其中 λ 由参数 lambda_fgsm 控制,epsilon 为 FGSM 扰动步长。
+          其中 λ 由参数 lambda_fgsm 控制,epsilon 为 FGSM/PGD 扰动步长。
+        - use_pgd: 是否使用PGD对抗训练(默认False使用FGSM)
         """
         nodes_mask = position_idx.eq(0)
         token_mask = position_idx.ge(2)
@@ -173,14 +212,17 @@ class Model(nn.Module):
         if not contrastive:
             return loss
 
-        # 反向传播获取 embedding 梯度
-        grads = torch.autograd.grad(
-            loss, embeddings, retain_graph=True, create_graph=False
-        )[0]
-
-        # FGSM 扰动：按 L2 归一化梯度
-        grads_norm = torch.norm(grads, p=2, dim=-1, keepdim=True) + 1e-8
-        adv_embeddings = embeddings + self.epsilon * grads / grads_norm
+        # 生成对抗样本
+        if use_pgd:
+            # PGD对抗训练
+            adv_embeddings = self.pgd_attack(embeddings, attn_mask, position_idx, labels, groups, hierarchical)
+        else:
+            # FGSM对抗训练
+            grads = torch.autograd.grad(
+                loss, embeddings, retain_graph=True, create_graph=False
+            )[0]
+            grads_norm = torch.norm(grads, p=2, dim=-1, keepdim=True) + 1e-8
+            adv_embeddings = embeddings + self.epsilon * grads / grads_norm
 
         # 对抗样本前向
         adv_features_dpcnn = self.dpcnn_forward(adv_embeddings)

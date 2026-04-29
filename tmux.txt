@@ -1,0 +1,27 @@
+# 查看有所有tmux会话
+指  令：tmux ls
+快捷键：Ctrl+b s
+
+# 新建tmux窗口
+指  令：tmux new -s <session-name>
+
+# 重命名会话
+指  令：tmux rename-session -t <old-name> <new-name>
+快捷键：Ctrl+b $
+
+# 分离会话
+指  令：tmux detach  或者使用  exit(关闭窗口)
+快捷键：Ctrl+b d
+
+# 重新连接会话
+指  令：tmux attach -t <session-name>  或者使用 tmux at -t <session-name>
+
+#平铺当前窗格（个人很喜欢的快捷键，注意：平铺的是当前选中的窗格）
+快捷键：Ctrl+b z (再次 Ctrl+b z 则恢复)
+
+# 杀死会话
+指  令：tmux kill-session -t <session-name>
+快捷键：Ctrl+d
+
+# 切换会话
+指  令：tmux switch -t <session-name>

@@ -1,0 +1,19 @@
+python main.py \
+    --output_dir=./saved_models \
+    --model_name=0.7990286110770989 \
+    --tokenizer_name=microsoft/graphcodebert-base \
+    --model_name_or_path=microsoft/graphcodebert-base \
+    --train_data_file=../../data/megavul/train.json \
+    --eval_data_file=../../data/megavul/val.json \
+    --test_data_file=../../data/megavul/test.json \
+    --data_type=cwe \
+    --do_test \
+    --block_size 512 \
+    --epochs 30 \
+    --train_batch_size 32 \
+    --eval_batch_size 32 \
+    --learning_rate 1e-4 \
+    --max_grad_norm 1.0 \
+    --evaluate_during_training \
+    --early_stopping_patience 5 \
+    --seed 123456  2>&1 | tee test.log

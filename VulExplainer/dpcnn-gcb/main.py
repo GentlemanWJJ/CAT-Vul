@@ -733,6 +733,12 @@ def main():
     logger.info("Training/evaluation parameters %s", args)
     # Training
     if args.do_train:
+        # 检查是否有已有的模型检查点，如果有则加载继续训练
+        checkpoint_path = os.path.join(args.output_dir, 'checkpoint-best-acc', args.model_name)
+        if os.path.exists(checkpoint_path):
+            logger.info("Loading model from checkpoint: %s", checkpoint_path)
+            model.load_state_dict(torch.load(checkpoint_path, map_location=args.device))
+            model.to(args.device)
         train_dataset = TextDataset(tokenizer, args, cwe_label_map, group_label_map, file_type='train',dataset=args.dataset)
         eval_dataset = TextDataset(
             tokenizer,
