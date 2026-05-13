@@ -3,11 +3,11 @@ python codebert_main.py \
     --model_name=model.bin \
     --tokenizer_name=microsoft/codebert-base \
     --model_name_or_path=microsoft/codebert-base \
-    --train_data_file=../../data/bigvul/train.json \
-    --eval_data_file=../../data/bigvul/val.json \
-    --test_data_file=../../data/bigvul/test.json \
+    --train_data_file=../../data/devign/data.json \
+    --eval_data_file=../../data/devign/val.json \
+    --test_data_file=../../data/devign/test.json \
     --dataset=json \
-    --data_type=cwe \
+    --data_type=vul \
     --do_train \
     --do_test \
     --block_size 512 \

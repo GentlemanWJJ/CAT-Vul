@@ -106,16 +106,18 @@ def analyze_results(results: list, classes: list, output_dir: str):
         labels=classes,
         zero_division=0
     )
+    f1_macro = f1_score(true_labels_valid, predicted_labels_valid, average='macro', zero_division=0)
     
     stats = {
         'total': len(results),
         'successful_predictions': len(valid_indices),
-        'correct_predictions': sum(1 for i in range(len(valid_indices)) 
-                                   if true_labels_valid[i] == predicted_labels_valid[i]),
-        'failed_predictions': len(valid_indices) - sum(1 for i in range(len(valid_indices)) 
-                                                       if true_labels_valid[i] == predicted_labels_valid[i]),
+        'correct_predictions': correct_count,
+        'failed_predictions': len(valid_indices) - correct_count,
+        'accuracy': float(accuracy),
+        'f1_macro': float(f1_macro),
         'by_class': {}
     }
+
     
     for i, cls in enumerate(classes):
         stats['by_class'][cls] = {

@@ -3,11 +3,12 @@ python graphcodebert_main.py \
     --model_name=model.bin \
     --tokenizer_name=microsoft/graphcodebert-base \
     --model_name_or_path=microsoft/graphcodebert-base \
-    --train_data_file=../../data/bigvul/train.json \
-    --eval_data_file=../../data/bigvul/val.json \
-    --test_data_file=../../data/bigvul/test.json \
+    --train_data_file=../../data/devign/train.json \
+    --eval_data_file=../../data/devign/val.json \
+    --test_data_file=../../data/devign/test.json \
     --do_train \
     --do_test \
+    --data_type=vul \
     --block_size 512 \
     --epochs 20 \
     --train_batch_size 16 \

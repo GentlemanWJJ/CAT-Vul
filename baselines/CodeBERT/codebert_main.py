@@ -371,7 +371,7 @@ def main():
     parser.add_argument("--data_type", default="cwe", type=str)
     args = parser.parse_args()
     # Setup CUDA, GPU
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    device = torch.device("cuda:1" if torch.cuda.is_available() else "cpu")
     args.n_gpu = 1
     args.device = device
 

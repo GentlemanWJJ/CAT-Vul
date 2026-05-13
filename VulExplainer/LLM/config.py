@@ -2,7 +2,7 @@ import os
 from pathlib import Path
 
 BASE_DIR = Path(__file__).parent
-DATA_DIR = BASE_DIR.parent.parent / "data" / "diversevul"
+DATA_DIR = BASE_DIR.parent.parent / "data" / "megavul"
 OUTPUT_DIR = BASE_DIR / "output"
 
 DATA_FILE = DATA_DIR / "test.json"
@@ -32,4 +32,4 @@ CLASSIFICATION_CONFIG = {
 }
 
 BATCH_SIZE = 10
-MAX_SAMPLES = 300
+MAX_SAMPLES = 200

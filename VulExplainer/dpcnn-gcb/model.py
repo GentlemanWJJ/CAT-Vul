@@ -30,13 +30,21 @@ class Model(nn.Module):
         self.relu = nn.ReLU()
         # self.fc_labels = nn.Linear(self.dim_channel, num_class)
         # self.fc_groups = nn.Linear(self.dim_channel, 6)
-        self.fc_labels = nn.Linear(self.dim_channel+self.hidden_size, num_class)
-        self.fc_groups = nn.Linear(self.dim_channel+self.hidden_size, 6)
+        # self.fc_labels = nn.Linear(self.dim_channel+self.hidden_size, num_class)
+        # self.fc_groups = nn.Linear(self.dim_channel+self.hidden_size, 6)
         # self.fc_labels = nn.Linear(self.hidden_size, num_class)
         # self.fc_groups = nn.Linear(self.hidden_size, 6)
         self.dropout = nn.Dropout(0.1)
         self.bn_1 = nn.BatchNorm2d(num_features=self.dim_channel)
         self.bn_2 = nn.BatchNorm2d(num_features=self.dim_channel)
+        
+        # 门控融合相关层
+        self.fc_dpcnn_proj = nn.Linear(self.dim_channel, self.hidden_size)  # 将DPCNN特征投影到GCB维度
+        self.fc_gate = nn.Linear(self.hidden_size * 2, self.hidden_size)     # 门控权重计算
+        
+        # 更新全连接层：使用融合后的单一维度
+        self.fc_labels = nn.Linear(self.hidden_size, num_class)
+        self.fc_groups = nn.Linear(self.hidden_size, 6)
 
     def dpcnn_forward(self, x):
         x = x.unsqueeze(1) 
@@ -71,6 +79,25 @@ class Model(nn.Module):
         # Short Cut
         x = x + px
         return x
+    
+    def gated_fusion(self, dpcnn_feat, gcb_feat):
+        """
+        门控融合机制：动态融合DPCNN和GCB特征
+        :param dpcnn_feat: DPCNN提取的特征 [batch_size, dim_channel]
+        :param gcb_feat: GCB提取的特征 [batch_size, hidden_size]
+        :return: 融合后的特征 [batch_size, hidden_size]
+        """
+        # 将DPCNN特征投影到GCB维度
+        dpcnn_proj = self.fc_dpcnn_proj(dpcnn_feat)  # [batch_size, hidden_size]
+        
+        # 计算门控权重
+        concat_feat = torch.cat([dpcnn_proj, gcb_feat], dim=1)  # [batch_size, hidden_size * 2]
+        gate = torch.sigmoid(self.fc_gate(concat_feat))  # [batch_size, hidden_size]
+        
+        # 门控融合: output = gate * dpcnn_proj + (1 - gate) * gcb_feat
+        fused_feat = gate * dpcnn_proj + (1 - gate) * gcb_feat
+        
+        return fused_feat
 
     def InfoNCE(self, clean_feat, adv_feat, group_ids=None):
         """
@@ -152,7 +179,8 @@ class Model(nn.Module):
                 attention_mask=attn_mask, 
                 position_ids=position_idx
             ).last_hidden_state
-            adv_features = torch.cat([adv_features_dpcnn, adv_features_gcb[:, 0, :]], dim=1)
+            # 使用门控融合代替简单拼接
+            adv_features = self.gated_fusion(adv_features_dpcnn, adv_features_gcb[:, 0, :])
             adv_logits = self.fc_labels(adv_features)
             
             loss_adv = nn.CrossEntropyLoss()(adv_logits, labels)
@@ -171,7 +199,7 @@ class Model(nn.Module):
         
         return embeddings + delta
 
-    def forward(self, source_ids, position_idx, attn_mask, labels, groups, contrastive=True, hierarchical=True, use_pgd=True):
+    def forward(self, source_ids, position_idx, attn_mask, labels, groups, contrastive=False, hierarchical=False, use_pgd=False):
         """
         支持基于 FGSM/PGD 的对抗 + 对比学习训练。
         - 生成干净样本与对抗样本的表示
@@ -198,8 +226,8 @@ class Model(nn.Module):
         )
         features_dpcnn = self.dpcnn_forward(embeddings)
         features_gcb = self.encoder(inputs_embeds=embeddings, attention_mask=attn_mask, position_ids=position_idx).last_hidden_state
-        features = torch.cat([features_dpcnn, features_gcb[:, 0, :]], dim=1)
-        # features = features_gcb[:, 0, :]
+        # 使用门控融合代替简单拼接
+        features = self.gated_fusion(features_dpcnn, features_gcb[:, 0, :])
         logits = self.fc_labels(features)
         if labels is None:
             return F.softmax(logits, dim=-1)
@@ -227,8 +255,8 @@ class Model(nn.Module):
         # 对抗样本前向
         adv_features_dpcnn = self.dpcnn_forward(adv_embeddings)
         adv_features_gcb = self.encoder(inputs_embeds=adv_embeddings, attention_mask=attn_mask, position_ids=position_idx).last_hidden_state
-        adv_features = torch.cat([adv_features_dpcnn, adv_features_gcb[:, 0, :]], dim=1)
-        # adv_features = adv_features_gcb[:, 0, :]
+        # 使用门控融合代替简单拼接
+        adv_features = self.gated_fusion(adv_features_dpcnn, adv_features_gcb[:, 0, :])
         adv_logits = self.fc_labels(adv_features)
         loss_adv = loss_fct(adv_logits, labels)
         if hierarchical:

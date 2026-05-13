@@ -120,7 +120,7 @@ class TextDataset(Dataset):
 
 def convert_examples_to_features(examples, labels, tokenizer, args):
     features = []
-    for example_index, example in enumerate(tqdm(examples,total=len(examples),mininterval=120.0)):
+    for example_index, example in enumerate(tqdm(examples,total=len(examples))):
         ##extract data flow
         code_tokens,dfg=extract_dataflow(example,
                                          parsers["c_sharp"],
@@ -279,7 +279,7 @@ def train(args, train_dataset, model, tokenizer, eval_dataset, cwe_label_map):
     model.zero_grad()
 
     for idx in range(args.epochs): 
-        bar = tqdm(train_dataloader,total=len(train_dataloader),mininterval=360.0)
+        bar = tqdm(train_dataloader,total=len(train_dataloader))
         tr_num = 0
         train_loss = 0
         for step, batch in enumerate(bar):

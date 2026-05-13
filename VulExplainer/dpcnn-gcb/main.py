@@ -223,6 +223,7 @@ class TextDataset(Dataset):
         if args.data_type == "vul":
             vul_labels = df["vul"].tolist()
             label = [[1,0] if l == 1 else [0,1] for l in vul_labels]
+            groups = [[1, 0, 0, 0, 0, 0] for _ in range(len(funcs))]
         self.examples = convert_examples_to_features(
             funcs, label, groups, tokenizer, args
         )
