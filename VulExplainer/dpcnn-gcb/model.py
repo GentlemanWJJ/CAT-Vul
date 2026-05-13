@@ -199,16 +199,23 @@ class Model(nn.Module):
         
         return embeddings + delta
 
-    def forward(self, source_ids, position_idx, attn_mask, labels, groups, contrastive=False, hierarchical=False, use_pgd=False):
+    def forward(self, source_ids, position_idx, attn_mask, labels, groups, use_adversarial=True, use_contrastive=True, use_hierarchical=True, use_pgd=False):
         """
-        支持基于 FGSM/PGD 的对抗 + 对比学习训练。
-        - 生成干净样本与对抗样本的表示
-        - 计算交叉熵损失 (干净 + 对抗)
-        - 计算 InfoNCE 对比损失
-        - 最终总损失：
-            L = (1-λ)/2 * (L_CE^v + L_CE^{v+r}) + λ * L_ctr
-          其中 λ 由参数 lambda_fgsm 控制,epsilon 为 FGSM/PGD 扰动步长。
-        - use_pgd: 是否使用PGD对抗训练(默认False使用FGSM)
+        支持可配置的对抗训练、对比学习和层次分类。
+        
+        参数说明:
+        - source_ids, position_idx, attn_mask: 输入特征
+        - labels, groups: 标签数据
+        - use_adversarial: 是否启用对抗训练 (默认 True)
+        - use_contrastive: 是否启用对比学习 (默认 True)
+        - use_hierarchical: 是否启用层次分类 (默认 True)
+        - use_pgd: 是否使用 PGD 对抗训练 (默认 False，使用 FGSM)
+        
+        训练模式组合:
+        1. 仅基础分类: use_adversarial=False, use_contrastive=False, use_hierarchical=False
+        2. +层次分类: use_adversarial=False, use_contrastive=False, use_hierarchical=True
+        3. +对抗训练: use_adversarial=True, use_contrastive=False, use_hierarchical=True
+        4. +对比学习: use_adversarial=True, use_contrastive=True, use_hierarchical=True
         """
         nodes_mask = position_idx.eq(0)
         token_mask = position_idx.ge(2)
@@ -231,21 +238,27 @@ class Model(nn.Module):
         logits = self.fc_labels(features)
         if labels is None:
             return F.softmax(logits, dim=-1)
+        
+        # 基础分类损失
         loss_fct = nn.CrossEntropyLoss()
         loss = loss_fct(logits, labels)
-        if hierarchical:
+        
+        # 层次分类损失 (可选)
+        if use_hierarchical:
             group_logits = self.fc_groups(features)
             groups_loss = loss_fct(group_logits, groups.argmax(-1))
             loss = self.alpha * groups_loss + (1.0 - self.alpha) * loss
-        if not contrastive:
+        
+        # 如果不启用对抗训练，直接返回
+        if not use_adversarial:
             return loss
 
         # 生成对抗样本
         if use_pgd:
-            # PGD对抗训练
-            adv_embeddings = self.pgd_attack(embeddings, attn_mask, position_idx, labels, groups, hierarchical)
+            # PGD 对抗训练
+            adv_embeddings = self.pgd_attack(embeddings, attn_mask, position_idx, labels, groups, hierarchical=use_hierarchical)
         else:
-            # FGSM对抗训练
+            # FGSM 对抗训练
             grads = torch.autograd.grad(
                 loss, embeddings, retain_graph=True, create_graph=False
             )[0]
@@ -259,14 +272,21 @@ class Model(nn.Module):
         adv_features = self.gated_fusion(adv_features_dpcnn, adv_features_gcb[:, 0, :])
         adv_logits = self.fc_labels(adv_features)
         loss_adv = loss_fct(adv_logits, labels)
-        if hierarchical:
+        
+        # 对抗样本的层次分类损失 (可选)
+        if use_hierarchical:
             adv_groups_logits = self.fc_groups(adv_features)
             groups_loss_adv = loss_fct(adv_groups_logits, groups.argmax(-1))
             loss_adv = self.alpha * groups_loss_adv + (1.0 - self.alpha) * loss_adv
-            loss_ctr = self.InfoNCE(features, adv_features, group_ids=groups)
-        else:   
-            loss_ctr = self.InfoNCE(features, adv_features)
-
-        loss = (1 - self.lambda_fgsm) * 0.5 * (loss + loss_adv) + self.lambda_fgsm * loss_ctr
+        
+        # 对比学习损失 (可选)
+        if use_contrastive:
+            loss_ctr = self.InfoNCE(features, adv_features, group_ids=groups if use_hierarchical else None)
+            # 总损失：基础损失 + 对抗损失 + 对比学习损失
+            loss = (1 - self.lambda_fgsm) * 0.5 * (loss + loss_adv) + self.lambda_fgsm * loss_ctr
+        else:
+            # 仅使用基础损失和对抗损失的平均
+            loss = 0.5 * (loss + loss_adv)
+        
         return loss
 
