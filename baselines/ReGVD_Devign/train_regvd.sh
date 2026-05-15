@@ -3,11 +3,12 @@ python regvd_main.py \
     --model_name=regvd_model.bin \
     --tokenizer_name=microsoft/graphcodebert-base \
     --model_name_or_path=microsoft/graphcodebert-base \
-    --train_data_file=../../data/megavul/train.json \
-    --eval_data_file=../../data/megavul/val.json \
-    --test_data_file=../../data/megavul/test.json \
+    --train_data_file=../../data/bigvul/train.json \
+    --eval_data_file=../../data/bigvul/val.json \
+    --test_data_file=../../data/bigvul/test.json \
     --do_train \
     --do_test \
+    --data_type=vul \
     --block_size 512 \
     --epochs 30 \
     --train_batch_size 128 \

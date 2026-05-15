@@ -132,7 +132,7 @@ def train(args, train_dataset, model, tokenizer, eval_dataset, cwe_label_map):
     train_sampler = RandomSampler(train_dataset)
     train_dataloader = DataLoader(train_dataset, sampler=train_sampler, batch_size=args.train_batch_size, num_workers=0)
 
-    if args.use_logit_adjustment:
+    if args.use_logit_adjustment and args.data_type != "vul":
         logit_adjustment = compute_adjustment(tau=args.tau, args=args, cwe_label_map=cwe_label_map)
     else:
         logit_adjustment = None
@@ -257,12 +257,12 @@ def evaluate(args, model, tokenizer, eval_dataset, eval_when_training=False):
         nb_eval_steps += 1
 
     # calculate scores
-    best_acc = 0
+    avg = "binary" if args.data_type == "vul" else "macro"
 
     acc = accuracy_score(y_trues, y_preds)
-    precision = precision_score(y_trues, y_preds, average="weighted")
-    recall = recall_score(y_trues, y_preds, average="weighted")
-    f1 = f1_score(y_trues, y_preds, average="weighted")
+    precision = precision_score(y_trues, y_preds, average=avg)
+    recall = recall_score(y_trues, y_preds, average=avg)
+    f1 = f1_score(y_trues, y_preds, average=avg)
     result = {
         "eval_acc": float(acc),
         "eval_precision": float(precision),
@@ -303,10 +303,11 @@ def test(args, model, tokenizer, test_dataset, best_threshold=0.5):
             y_trues += list((np.argmax(labels.cpu().numpy(), axis=1)))
         nb_eval_steps += 1
     # calculate scores
+    avg = "binary" if args.data_type == "vul" else "macro"
     acc = accuracy_score(y_trues, y_preds)
-    precision = precision_score(y_trues, y_preds, average="weighted")
-    recall = recall_score(y_trues, y_preds, average="weighted")
-    f1 = f1_score(y_trues, y_preds, average="weighted")
+    precision = precision_score(y_trues, y_preds, average=avg)
+    recall = recall_score(y_trues, y_preds, average=avg)
+    f1 = f1_score(y_trues, y_preds, average=avg)
     result = {
         "test_accuracy": float(acc),
         "test_precision": float(precision),
@@ -324,6 +325,7 @@ def main():
     parser = argparse.ArgumentParser()
 
     parser.add_argument("--model", default="GNNs", type=str,help="")
+    parser.add_argument("--data_type", default="cwe", type=str, help="cwe or vul")
     parser.add_argument("--hidden_size", default=256, type=int,
                         help="hidden size.")
     parser.add_argument("--feature_dim_size", default=768, type=int,
@@ -418,9 +420,13 @@ def main():
     args.n_gpu = 1 
     args.device = device
 
-    with open("../../data/big_vul/cwe_label_map.pkl", "rb") as f:
-        cwe_label_map = pickle.load(f)
-    args.num_classes = len(cwe_label_map)
+    if args.data_type == "vul":
+        args.num_classes = 2
+        cwe_label_map = {}
+    else:
+        with open("../../data/cwe_label_map.pkl", "rb") as f:
+            cwe_label_map = pickle.load(f)
+        args.num_classes = len(cwe_label_map)
 
     # Setup logging
     logging.basicConfig(format='%(asctime)s - %(levelname)s - %(name)s -   %(message)s',datefmt='%m/%d/%Y %H:%M:%S',level=logging.INFO)
@@ -448,7 +454,7 @@ def main():
     # Training
     if args.do_train:
         # train_dataset = TextDataset(tokenizer=tokenizer, args=args, cwe_label_map=cwe_label_map, file_type='train')
-        train_dataset = TextDataset(tokenizer, args, cwe_label_map, group_label_map, file_type='train',dataset='json')
+        train_dataset = TextDataset(tokenizer, args, cwe_label_map, group_label_map, file_type='train',dataset='json', data_type=args.data_type)
         # eval_dataset = TextDataset(tokenizer=tokenizer, args=args, cwe_label_map=cwe_label_map, file_type='eval')
         eval_dataset = TextDataset(
             tokenizer,
@@ -456,6 +462,7 @@ def main():
             cwe_label_map,
             group_label_map,
             file_type="eval",
+            data_type=args.data_type,
         )
         train(args, train_dataset, model, tokenizer, eval_dataset, cwe_label_map)
     # Evaluation
@@ -471,6 +478,7 @@ def main():
             cwe_label_map,
             group_label_map,
             file_type="test",
+            data_type=args.data_type,
         )
         y_trues, y_preds = test(args, model, tokenizer, test_dataset, best_threshold=0.5)
     return results

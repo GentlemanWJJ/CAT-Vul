@@ -531,8 +531,8 @@ def evaluate(args, model, tokenizer, eval_dataset, eval_when_training=False):
             y_trues += list((np.argmax(labels.cpu().numpy(), axis=1)))
     # calculate scores
     acc = accuracy_score(y_trues, y_preds)
-    precision = precision_score(y_trues, y_preds, average="macro")
-    recall = recall_score(y_trues, y_preds, average="macro")
+    precision = precision_score(y_trues, y_preds, average="weighted")
+    recall = recall_score(y_trues, y_preds, average="weighted")
     f1 = f1_score(y_trues, y_preds, average="weighted")
     result = {
         "eval_acc": float(acc),
@@ -579,8 +579,8 @@ def test(args, model, tokenizer, test_dataset):
             y_trues += list((np.argmax(labels.cpu().numpy(), axis=1)))
     # calculate scores
     acc = accuracy_score(y_trues, y_preds)
-    precision = precision_score(y_trues, y_preds, average='macro')
-    recall = recall_score(y_trues, y_preds, average='macro')
+    precision = precision_score(y_trues, y_preds, average='weighted')
+    recall = recall_score(y_trues, y_preds, average='weighted')
     f1 = f1_score(y_trues, y_preds, average='weighted')
     result = {
         "test_accuracy": round(float(acc), 4),
@@ -701,7 +701,7 @@ def main():
     args.n_gpu = 1
     args.device = device
 
-    with open("../../data/big_vul/cwe_label_map.pkl", "rb") as f:
+    with open("../../data/cwe_label_map.pkl", "rb") as f:
         cwe_label_map = pickle.load(f)
     group_label_map = {"category": 0, "class": 1, "variant": 2, "base": 3, "deprecated": 4, "pillar": 5}
     # Setup logging
@@ -792,8 +792,8 @@ def main():
             logger.info("Running test evaluation...")
             y_trues, y_preds = test(args, model, tokenizer, test_dataset)
             test_acc = round(float(accuracy_score(y_trues, y_preds)), 4)
-            test_precision = round(float(precision_score(y_trues, y_preds, average='macro')), 4)
-            test_recall = round(float(recall_score(y_trues, y_preds, average='macro')), 4)
+            test_precision = round(float(precision_score(y_trues, y_preds, average='weighted')), 4)
+            test_recall = round(float(recall_score(y_trues, y_preds, average='weighted')), 4)
             test_f1 = round(float(f1_score(y_trues, y_preds, average='weighted')), 4)
             logger.info(f"Test accuracy: {test_acc}")
             logger.info(f"Test precision: {test_precision}")

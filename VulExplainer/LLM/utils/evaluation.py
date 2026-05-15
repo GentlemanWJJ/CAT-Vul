@@ -2,7 +2,7 @@ import json
 import os
 from pathlib import Path
 from datetime import datetime
-from sklearn.metrics import classification_report, confusion_matrix, accuracy_score, f1_score
+from sklearn.metrics import classification_report, confusion_matrix, accuracy_score, f1_score, precision_score, recall_score
 import numpy as np
 from .cwe_map import get_cwe_description
 
@@ -82,6 +82,82 @@ def evaluate_classification(results: list, classes: list):
     }
 
 
+def evaluate_vul_classification(results: list) -> dict:
+    true_labels = [item['true_label'] for item in results]
+    predicted_labels = [item['predicted_label'] for item in results]
+
+    valid_indices = []
+    for i, pred in enumerate(predicted_labels):
+        if pred is not None and pred in ["vulnerable", "not_vulnerable"]:
+            valid_indices.append(i)
+
+    if len(valid_indices) == 0:
+        print("No valid predictions found!")
+        return None
+
+    true_valid = [true_labels[i] for i in valid_indices]
+    pred_valid = [predicted_labels[i] for i in valid_indices]
+
+    y_true_binary = [1 if t == "vulnerable" else 0 for t in true_valid]
+    y_pred_binary = [1 if p == "vulnerable" else 0 for p in pred_valid]
+
+    accuracy = accuracy_score(y_true_binary, y_pred_binary)
+    precision = precision_score(y_true_binary, y_pred_binary, zero_division=0)
+    recall = recall_score(y_true_binary, y_pred_binary, zero_division=0)
+    f1 = f1_score(y_true_binary, y_pred_binary, zero_division=0)
+
+    tn, fp, fn, tp = confusion_matrix(y_true_binary, y_pred_binary, labels=[0, 1]).ravel()
+
+    print(f"\n{'='*60}")
+    print("漏洞检测二分类结果")
+    print(f"{'='*60}")
+    print(f"总样本数：{len(results)}")
+    print(f"有效预测样本数：{len(valid_indices)}")
+    print(f"\n混淆矩阵：")
+    print(f"  TN(真负例)：{tn}  FP(假正例)：{fp}")
+    print(f"  FN(假负例)：{fn}  TP(真正例)：{tp}")
+    print(f"\n评估指标：")
+    print(f"  准确率 (Accuracy):  {accuracy:.4f}")
+    print(f"  精确率 (Precision): {precision:.4f}")
+    print(f"  召回率 (Recall):    {recall:.4f}")
+    print(f"  F1 分数 (F1-Score): {f1:.4f}")
+
+    return {
+        'accuracy': accuracy,
+        'precision': precision,
+        'recall': recall,
+        'f1': f1,
+        'confusion_matrix': {'tn': int(tn), 'fp': int(fp), 'fn': int(fn), 'tp': int(tp)},
+        'valid_samples': len(valid_indices),
+        'total_samples': len(results)
+    }
+
+
+def save_vul_results(results: list, output_dir: str, filename: str = None):
+    if filename is None:
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        filename = f"vul_detection_results_{timestamp}.json"
+
+    output_path = Path(output_dir) / filename
+
+    output_data = []
+    for item in results:
+        output_data.append({
+            'code': item['original_data']['func'],
+            'true_label': item['true_label'],
+            'predicted_label': item['predicted_label'],
+            'vul_status': item['original_data'].get('vul', 'Unknown'),
+            'cwe_info': item['original_data'].get('cwe', 'Unknown'),
+            'is_correct': item['true_label'] == item['predicted_label']
+        })
+
+    with open(output_path, 'w', encoding='utf-8') as f:
+        json.dump(output_data, f, indent=2, ensure_ascii=False)
+
+    print(f"\n结果已保存至：{output_path}")
+    return output_path
+
+
 def analyze_results(results: list, classes: list, output_dir: str):
     from sklearn.metrics import precision_recall_fscore_support
     
@@ -106,15 +182,17 @@ def analyze_results(results: list, classes: list, output_dir: str):
         labels=classes,
         zero_division=0
     )
-    f1_macro = f1_score(true_labels_valid, predicted_labels_valid, average='macro', zero_division=0)
-    
+    f1_weighted = f1_score(true_labels_valid, predicted_labels_valid, average='weighted', zero_division=0)
+    correct_count = sum(1 for i in range(len(true_labels_valid)) if true_labels_valid[i] == predicted_labels_valid[i])
+    accuracy_value = accuracy_score(true_labels_valid, predicted_labels_valid)
+
     stats = {
         'total': len(results),
         'successful_predictions': len(valid_indices),
         'correct_predictions': correct_count,
         'failed_predictions': len(valid_indices) - correct_count,
-        'accuracy': float(accuracy),
-        'f1_macro': float(f1_macro),
+        'accuracy': float(accuracy_value),
+        'f1_weighted': float(f1_weighted),
         'by_class': {}
     }
 

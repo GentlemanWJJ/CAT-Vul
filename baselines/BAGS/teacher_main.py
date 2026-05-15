@@ -340,7 +340,7 @@ def main():
     args.n_gpu = 1
     args.device = device
 
-    with open("../../LFME_BAGS_data/big_vul/cwe_label_map.pkl", "rb") as f:
+    with open("../../LFME_BAGS_data/cwe_label_map.pkl", "rb") as f:
         cwe_label_map = pickle.load(f)
     group_label_map = {"g1": 0, "g2": 1, "g3": 2}
     # Setup logging

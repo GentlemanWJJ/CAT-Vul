@@ -66,3 +66,40 @@ def prepare_batch_prompts(data: List[Dict[str, Any]], classes: List[str]) -> Lis
             'true_label': item.get('cwe', 'Unknown')
         })
     return prompts
+
+
+def create_vul_detection_prompt(code: str) -> str:
+    prompt = f"""Task: Vulnerability Detection
+
+You are an expert in vulnerability analysis. Analyze the following code and determine whether it contains security vulnerabilities.
+
+## Code to Analyze:
+```c
+{code}
+```
+
+## Instructions:
+1. Carefully analyze the code for any security vulnerabilities
+2. Determine if the code is vulnerable or not vulnerable
+3. Return ONLY one word: "vulnerable" or "not_vulnerable" - NO extra text, explanations, or markdown
+
+Output format example:
+vulnerable
+
+Your answer:"""
+    return prompt
+
+
+def prepare_vul_prompts(data: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    prompts = []
+    for item in tqdm(data, desc="Preparing vul detection prompts"):
+        code = preprocess_code(item['func'])
+        prompt = create_vul_detection_prompt(code)
+        vul_value = item.get('vul', 0)
+        true_label = "vulnerable" if str(vul_value) == '1' else "not_vulnerable"
+        prompts.append({
+            'original_data': item,
+            'prompt': prompt,
+            'true_label': true_label
+        })
+    return prompts

@@ -2,19 +2,23 @@ import os
 from pathlib import Path
 
 BASE_DIR = Path(__file__).parent
-DATA_DIR = BASE_DIR.parent.parent / "data" / "megavul"
+DATA_DIR = BASE_DIR.parent.parent / "data" / "devign"
 OUTPUT_DIR = BASE_DIR / "output"
 
 DATA_FILE = DATA_DIR / "test.json"
 
 LLM_CONFIG = {
-    "model_name": "deepseek-v3.2",
+    # "model_name": "qwen3.6-plus",
+    "model_name": "deepseek-v4-flash",
     "temperature": 0.1,
     "max_tokens": 1024,
-    "api_key": os.getenv("OPENAI_API_KEY", "sk-392928c974cf406ba90caf3549f66083"),
+    # "api_key": os.getenv("OPENAI_API_KEY", "sk-392928c974cf406ba90caf3549f66083"),#aliyun
+    "api_key": os.getenv("OPENAI_API_KEY", "sk-9974208cc7044235a5f49e94d21c17f8"),#ds
+    
     # "api_key": "sk-of-ZseLHkkwOkzmEUeTrKojmRcjtnsEDjVXFqyRaZiDGNGwERdeiKcTMHzwQUuozPOB",
     # "base_url": "https://api.ofox.ai/v1",
-    "base_url": os.getenv("OPENAI_BASE_URL", "https://dashscope.aliyuncs.com/compatible-mode/v1"),
+    "base_url": os.getenv("OPENAI_BASE_URL", "https://api.deepseek.com"),
+    # "base_url": os.getenv("OPENAI_BASE_URL", "https://dashscope.aliyuncs.com/compatible-mode/v1"),
 }
 
 CLASSIFICATION_CONFIG = {
@@ -31,5 +35,10 @@ CLASSIFICATION_CONFIG = {
     "task_description": "漏洞代码多分类任务",
 }
 
+VUL_DETECTION_CONFIG = {
+    "classes": ["vulnerable", "not_vulnerable"],
+    "task_description": "代码漏洞检测二分类任务",
+}
+
 BATCH_SIZE = 10
-MAX_SAMPLES = 200
+MAX_SAMPLES = 100

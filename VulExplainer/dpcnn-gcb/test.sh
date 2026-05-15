@@ -1,12 +1,12 @@
 python main.py \
     --output_dir=./saved_models \
-    --model_name=0.7990286110770989 \
+    --model_name=devign6445 \
     --tokenizer_name=microsoft/graphcodebert-base \
     --model_name_or_path=microsoft/graphcodebert-base \
-    --train_data_file=../../data/megavul/train.json \
-    --eval_data_file=../../data/megavul/val.json \
-    --test_data_file=../../data/megavul/test.json \
-    --data_type=cwe \
+    --train_data_file=../../data/devign/train.json \
+    --eval_data_file=../../data/devign/val.json \
+    --test_data_file=../../data/devign/test.json \
+    --data_type=vul \
     --do_test \
     --block_size 512 \
     --epochs 30 \

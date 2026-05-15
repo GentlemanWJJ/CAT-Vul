@@ -22,6 +22,7 @@ class TextDataset(Dataset):
         group_label_map,
         file_type="train",
         dataset="json",
+        data_type="cwe",
     ):
         if file_type == "train":
             file_path = args.train_data_file
@@ -35,21 +36,40 @@ class TextDataset(Dataset):
             funcs = df["func_before"].tolist()
             labels = df["CWE ID"].tolist()
             groups = df["cwe_abstract_group"].tolist()
+            for i in tqdm(range(len(funcs))):
+                label = cwe_label_map[labels[i]][1]
+                group_label = group_label_map[groups[i]]
+                self.examples.append(
+                    convert_examples_to_features(
+                        funcs[i], label, group_label, tokenizer, args
+                    )
+                )
         elif dataset == "json":
             df = pd.read_json(file_path)
             funcs = df["func"].tolist()
-            labels = df["cwe"].tolist()
-            df = pd.read_json("../../data/cwe_description.json")
-            groups = [df[cwe][2] for cwe in labels]
-
-        for i in tqdm(range(len(funcs))):
-            label = cwe_label_map[labels[i]][1]
-            group_label = group_label_map[groups[i]]
-            self.examples.append(
-                convert_examples_to_features(
-                    funcs[i], label, group_label, tokenizer, args
-                )
-            )
+            if data_type == "vul":
+                vul_labels = df["vul"].tolist()
+                groups = [[1, 0, 0, 0, 0, 0] for _ in range(len(funcs))]
+                for i in tqdm(range(len(funcs))):
+                    label = [1,0] if vul_labels[i] == 1 else [0,1]
+                    group_label = groups[i]
+                    self.examples.append(
+                        convert_examples_to_features(
+                            funcs[i], label, group_label, tokenizer, args
+                        )
+                    )
+            else:
+                labels = df["cwe"].tolist()
+                df_cwe = pd.read_json("../../data/cwe_description.json")
+                groups = [df_cwe[cwe][2] for cwe in labels]
+                for i in tqdm(range(len(funcs))):
+                    label = cwe_label_map[labels[i]][1]
+                    group_label = group_label_map[groups[i]]
+                    self.examples.append(
+                        convert_examples_to_features(
+                            funcs[i], label, group_label, tokenizer, args
+                        )
+                    )
         if file_type == "train":
             self.cwe_label_map = cwe_label_map
 

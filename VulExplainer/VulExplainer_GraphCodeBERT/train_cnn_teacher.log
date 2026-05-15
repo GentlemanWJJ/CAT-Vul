@@ -1,4 +1,0 @@
-Traceback (most recent call last):
-  File "/home/wjj/projects/VulExplainer/VulExplainer/VulExplainer_GraphCodeBERT/teacher_main.py", line 41, in <module>
-    LANGUAGE = Language('parser/my-languages.so', lang)
-TypeError: __init__() takes exactly 1 argument (2 given)

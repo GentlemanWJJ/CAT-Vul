@@ -235,9 +235,9 @@ def evaluate(args, model, tokenizer, eval_dataset, eval_when_training=False):
             y_preds += list((np.argmax(logit.cpu().numpy(), axis=1)))
             y_trues += list((np.argmax(labels.cpu().numpy(), axis=1)))
     acc = accuracy_score(y_trues, y_preds)
-    precision = precision_score(y_trues, y_preds, average="weighted")
-    recall = recall_score(y_trues, y_preds, average="weighted")
-    f1 = f1_score(y_trues, y_preds, average="weighted")
+    precision = precision_score(y_trues, y_preds)
+    recall = recall_score(y_trues, y_preds)
+    f1 = f1_score(y_trues, y_preds)
     result = {
         "eval_acc": float(acc),
         "eval_precision": float(precision),
@@ -375,7 +375,7 @@ def main():
     args.n_gpu = 1
     args.device = device
 
-    with open("../../data/big_vul/cwe_label_map.pkl", "rb") as f:
+    with open("../../data/cwe_label_map.pkl", "rb") as f:
         cwe_label_map = pickle.load(f)
 
     # Setup logging

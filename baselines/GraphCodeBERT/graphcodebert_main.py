@@ -502,7 +502,7 @@ def main():
     args.n_gpu = 1 #torch.cuda.device_count()
     args.device = device
 
-    with open("../../data/big_vul/cwe_label_map.pkl", "rb") as f:
+    with open("../../data/cwe_label_map.pkl", "rb") as f:
         cwe_label_map = pickle.load(f)
 
     # Setup logging

@@ -1,6 +1,5 @@
 from __future__ import absolute_import, division, print_function
 import argparse
-from ast import arg
 import logging
 import os
 import pickle
@@ -10,180 +9,251 @@ import torch
 import torch.nn as nn
 from torch.utils.data import DataLoader, Dataset, SequentialSampler, RandomSampler
 from transformers import (get_linear_schedule_with_warmup, RobertaTokenizer, RobertaModel)
-from torch.optim import AdamW
-
 from tqdm import tqdm
-from student_codebert_model import StudentBERT
+from student_graphcodebert_model import StudentGraphCodeBERT
 import pandas as pd
 # metrics
-from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score
+from sklearn.metrics import accuracy_score
 from textcnn_model import TextCNN
 from teacher_model import CNNTeacherModel
+from tree_sitter import Language, Parser
+from parser import DFG_csharp
+from parser import (remove_comments_and_docstrings,
+                   tree_to_token_index,
+                   index_to_code_token)
 
 global BEST_BETA
-BEST_BETA = 0.8
+
+dfg_function={
+    'c_sharp':DFG_csharp,
+}
+
+#load parsers
+parsers={}        
+for lang in dfg_function:
+    LANGUAGE = Language('parser/my-languages.so', lang)
+    parser = Parser()
+    parser.set_language(LANGUAGE) 
+    parser = [parser,dfg_function[lang]]    
+    parsers[lang]= parser
 
 cpu_cont = 16
 logger = logging.getLogger(__name__)
-cwe_abstract_mapping = {
-    "CWE-77": "Variant",
-    "CWE-20": "Base",
-    "CWE-682": "Base",
-    "CWE-78": "Variant",
-    "CWE-362": "Base",
-    "CWE-754": "Base",
-    "CWE-476": "Base",
-    "CWE-287": "Base",
-    "CWE-269": "Base",
-    "CWE-59": "Base",
-    "CWE-18": "Variant",
-    "CWE-264": "Base",
-    "CWE-416": "Base",
-    "CWE-79": "Base",
-    "CWE-617": "Base",
-    "CWE-399": "Deprecated",
-    "CWE-125": "Base",
-    "CWE-22": "Base",
-    "CWE-285": "Base",
-    "CWE-404": "Base",
-    "CWE-189": "Deprecated",
-    "CWE-369": "Variant",
-    "CWE-674": "Variant",
-    "CWE-190": "Base",
-    "CWE-415": "Base",
-    "CWE-835": "Variant",
-    "CWE-17": "Deprecated",
-    "CWE-134": "Base",
-    "CWE-19": "Deprecated",
-    "CWE-254": "Base",
-    "CWE-704": "Base",
-    "CWE-732": "Base",
-    "CWE-400": "Base",
-    "CWE-311": "Base",
-    "CWE-94": "Base",
-    "CWE-200": "Base",
-    "CWE-388": "Deprecated",
-    "CWE-772": "Variant",
-    "CWE-834": "Variant",
-    "CWE-119": "Class",
-    "CWE-787": "Base",
-    "CWE-284": "Deprecated",
-    "CWE-310": "Category",
-    "CWE-358": "Variant",
-}
 
 class InputFeatures(object):
-    """A single training/test features for a example."""
     def __init__(self,
-                 input_tokens,
-                 input_ids,
-                 label,
+                 example_id,
+                 source_ids,
+                 position_idx,
+                 dfg_to_code,
+                 dfg_to_dfg,                 
+                 source_mask,
+                 labels,
                  group):
-        self.input_tokens = input_tokens
-        self.input_ids = input_ids
-        self.label=label
-        self.group = group
-
+        self.example_id = example_id
+        self.source_ids = source_ids
+        self.position_idx = position_idx
+        self.dfg_to_code = dfg_to_code
+        self.dfg_to_dfg = dfg_to_dfg
+        self.source_mask = source_mask
+        self.labels = labels 
+        self.group = group       
 
 class TextDataset(Dataset):
-    def __init__(
-        self,
-        tokenizer,
-        args,
-        cwe_label_map,
-        group_label_map,
-        file_type="train",
-        dataset="json",
-    ):
+    def __init__(self, tokenizer, args, cwe_label_map, group_label_map, file_type="train"):
+        self.args = args
+        self.tokenizer = tokenizer
         if file_type == "train":
             file_path = args.train_data_file
         elif file_type == "eval":
             file_path = args.eval_data_file
         elif file_type == "test":
             file_path = args.test_data_file
-        self.examples = []
-        if dataset == "csv":
-            df = pd.read_csv(file_path)
-            funcs = df["func_before"].tolist()
-            labels = df["CWE ID"].tolist()
-            groups = df["cwe_abstract_group"].tolist()
-        elif dataset == "json":
-            df = pd.read_json(file_path)
-            funcs = df["func"].tolist()
-            labels = df["cwe"].tolist()
-            groups = [cwe_abstract_mapping[cwe] for cwe in labels]
-        for i in tqdm(range(len(funcs))):
-            label = cwe_label_map[labels[i]][1]
-            group_label_map = {
-                "Category": 0,
-                "Class": 1,
-                "Variant": 2,
-                "Base": 3,
-                "Deprecated": 4,
-                "Pillar": 5,
-            }
-            group_label = group_label_map[groups[i]]
-            self.examples.append(
-                convert_examples_to_features(
-                    funcs[i], label, group_label, tokenizer, args
-                )
-            )
+        df = pd.read_csv(file_path)
+        funcs = df["func_before"].tolist()
+        labels = df["CWE ID"].tolist()
+        groups = df["cwe_abstract_group"].tolist()
+        one_hot_labels = []
+        group_labels = []
+        for i in tqdm(range(len(labels))):
+            # count label freq if it's training data
+            if file_type == "train":
+                cwe_label_map[labels[i]][2] += 1
+            one_hot_labels.append(cwe_label_map[labels[i]][1])
+            group_labels.append(group_label_map[groups[i]])
+        self.examples = convert_examples_to_features(funcs, one_hot_labels, group_labels, tokenizer, args)
         if file_type == "train":
             self.cwe_label_map = cwe_label_map
+            for example in self.examples[:1]:
+                    logger.info("*** Example ***")
+                    logger.info("label: {}".format(example[0].labels))
+                    logger.info("source_ids: {}".format(' '.join(map(str, example[0].source_ids))))
+                    logger.info("position_idx: {}".format(' '.join(map(str, example[0].position_idx))))
+                    logger.info("***************")
+                    logger.info("student_source_ids: {}".format(' '.join(map(str, example[1].source_ids))))
+                    logger.info("student_position_idx: {}".format(' '.join(map(str, example[1].position_idx))))
 
     def __len__(self):
         return len(self.examples)
 
-    def __getitem__(self, i):
-        return (
-            torch.tensor(self.examples[i].input_ids),
-            torch.tensor(self.examples[i].label).float(),
-            torch.tensor(self.examples[i].group),
-        )
+    def __getitem__(self, item):
+        attn_masks = []
+        for i in range(2):
+            #calculate graph-guided masked function
+            attn_mask=np.zeros((self.args.block_size,self.args.block_size),dtype=np.bool_)
+            #calculate begin index of node and max length of input
+            node_index=sum([j>1 for j in self.examples[item][i].position_idx])
+            max_length=sum([j!=1 for j in self.examples[item][i].position_idx])
+            # sequence can attend to sequence
+            attn_mask[:node_index,:node_index]=True
+            # special tokens attend to all tokens
+            for idx,j in enumerate(self.examples[item][i].source_ids):
+                if j in [0,2,self.tokenizer.dis_token_id]:
+                    attn_mask[idx,:max_length]=True
+            # nodes attend to code tokens that are identified from
+            for idx,(a,b) in enumerate(self.examples[item][i].dfg_to_code):
+                if a<node_index and b<node_index:
+                    attn_mask[idx+node_index,a:b]=True
+                    attn_mask[a:b,idx+node_index]=True
+            # nodes attend to adjacent nodes         
+            for idx,nodes in enumerate(self.examples[item][i].dfg_to_dfg):
+                for a in nodes:
+                    if a+node_index<len(self.examples[item][i].position_idx):
+                        attn_mask[idx+node_index,a+node_index]=True  
+            attn_masks.append(attn_mask)
+        return (torch.tensor(self.examples[item][0].source_ids),
+                torch.tensor(self.examples[item][0].source_mask),
+                torch.tensor(self.examples[item][0].position_idx),
+                torch.tensor(attn_masks[0]), 
+                torch.tensor(self.examples[item][0].labels).float(),
+                torch.tensor(self.examples[item][0].group).float(),
+                torch.tensor(self.examples[item][1].source_ids),
+                torch.tensor(self.examples[item][1].source_mask),
+                torch.tensor(self.examples[item][1].position_idx),
+                torch.tensor(attn_masks[1]),)
 
+def convert_examples_to_features(examples, labels, groups, tokenizer, args):
+    features = []
+    for example_index, example in enumerate(tqdm(examples,total=len(examples))):
+        # extract data flow
+        code_tokens, dfg = extract_dataflow(example,
+                                         parsers["c_sharp"],
+                                         "c_sharp")
+        code_tokens=[tokenizer.tokenize('@ '+x)[1:] if idx!=0 else tokenizer.tokenize(x) for idx,x in enumerate(code_tokens)]
+        ori2cur_pos={}
+        ori2cur_pos[-1]=(0,0)
+        for i in range(len(code_tokens)):
+            ori2cur_pos[i]=(ori2cur_pos[i-1][1],ori2cur_pos[i-1][1]+len(code_tokens[i]))    
+        code_tokens=[y for x in code_tokens for y in x]  
+        
+        # teacher info
+        teacher_code_tokens=code_tokens[:args.block_size-3][:512-3]
+        source_tokens = [tokenizer.cls_token]+teacher_code_tokens+[tokenizer.sep_token]
+        source_ids = tokenizer.convert_tokens_to_ids(source_tokens)
+        position_idx = [i+tokenizer.pad_token_id + 1 for i in range(len(source_tokens))]
+        teacher_dfg = dfg[:args.block_size-len(source_tokens)]
+        source_tokens+=[x[0] for x in teacher_dfg]
+        position_idx+=[0 for x in teacher_dfg]
+        source_ids+=[tokenizer.unk_token_id for x in teacher_dfg]
+        padding_length=args.block_size-len(source_ids)
+        position_idx+=[tokenizer.pad_token_id]*padding_length
+        source_ids+=[tokenizer.pad_token_id]*padding_length      
+        source_mask = [1] * (len(source_tokens))
+        source_mask+=[0]*padding_length        
+        
+        #reindex
+        reverse_index={}
+        for idx,x in enumerate(teacher_dfg):
+            reverse_index[x[1]]=idx
+        for idx,x in enumerate(teacher_dfg):
+            teacher_dfg[idx]=x[:-1]+([reverse_index[i] for i in x[-1] if i in reverse_index],)    
+        dfg_to_dfg=[x[-1] for x in teacher_dfg]
+        dfg_to_code=[ori2cur_pos[x[1]] for x in teacher_dfg]
+        length=len([tokenizer.cls_token])
+        dfg_to_code=[(x[0]+length,x[1]+length) for x in dfg_to_code]        
+        teacher_features = InputFeatures(example_index,
+                                            source_ids,
+                                            position_idx,
+                                            dfg_to_code,
+                                            dfg_to_dfg,
+                                            source_mask,
+                                            labels[example_index],
+                                            groups[example_index])
+        # student info
+        student_code_tokens=code_tokens[:args.block_size-4][:512-4]
+        source_tokens = [tokenizer.cls_token] + student_code_tokens + [tokenizer.dis_token] + [tokenizer.sep_token]
+        source_ids = tokenizer.convert_tokens_to_ids(source_tokens)
+        position_idx = [i+tokenizer.pad_token_id + 1 for i in range(len(source_tokens))]
+        student_dfg = dfg[:args.block_size-len(source_tokens)]
+        source_tokens+=[x[0] for x in student_dfg]
+        position_idx+=[0 for x in student_dfg]
+        source_ids+=[tokenizer.unk_token_id for x in student_dfg]
+        padding_length=args.block_size-len(source_ids)
+        position_idx+=[tokenizer.pad_token_id]*padding_length
+        source_ids+=[tokenizer.pad_token_id]*padding_length      
+        source_mask = [1] * (len(source_tokens))
+        source_mask+=[0]*padding_length        
+        
+        #reindex
+        reverse_index={}
+        for idx,x in enumerate(student_dfg):
+            reverse_index[x[1]]=idx
+        for idx,x in enumerate(student_dfg):
+            student_dfg[idx]=x[:-1]+([reverse_index[i] for i in x[-1] if i in reverse_index],)    
+        dfg_to_dfg=[x[-1] for x in student_dfg]
+        dfg_to_code=[ori2cur_pos[x[1]] for x in student_dfg]
+        length=len([tokenizer.cls_token])
+        dfg_to_code=[(x[0]+length,x[1]+length) for x in dfg_to_code]  
+        student_features = InputFeatures(example_index,
+                                            source_ids,
+                                            position_idx,
+                                            dfg_to_code,
+                                            dfg_to_dfg,
+                                            source_mask,
+                                            labels[example_index],
+                                            groups[example_index])
 
-# class TextDataset(Dataset):
-#     def __init__(self, tokenizer, args, cwe_label_map, group_label_map, file_type="train"):
-#         if file_type == "train":
-#             file_path = args.train_data_file
-#         elif file_type == "eval":
-#             file_path = args.eval_data_file
-#         elif file_type == "test":
-#             file_path = args.test_data_file
-#         self.examples = []
-#         df = pd.read_csv(file_path)
-#         funcs = df["func_before"].tolist()
-#         labels = df["CWE ID"].tolist()
-#         groups = df["cwe_abstract_group"].tolist()
-#         for i in tqdm(range(len(funcs))):
-#             label = cwe_label_map[labels[i]][1]
-#             # count label freq if it's training data
-#             if file_type == "train":
-#                 cwe_label_map[labels[i]][2] += 1
-#             self.examples.append(convert_examples_to_features(funcs[i], label, group_label_map[groups[i]], tokenizer, args))
-#         if file_type == "train":
-#             self.cwe_label_map = cwe_label_map
-#             for example in self.examples[:3]:
-#                     logger.info("*** Example ***")
-#                     logger.info("label: {}".format(example.label))
-#                     logger.info("input_ids: {}".format(' '.join(map(str, example.input_ids))))
-#                     logger.info("group: {}".format(example.group))
-#                     logger.info("input_tokens: {}".format([x.replace('\u0120','_') for x in example.input_tokens]))
+        features.append([teacher_features, student_features])
+    return features
 
-#     def __len__(self):
-#         return len(self.examples)
-
-#     def __getitem__(self, i):
-#         return torch.tensor(self.examples[i].input_ids), torch.tensor(self.examples[i].label).float(), torch.tensor(self.examples[i].group)
-
-def convert_examples_to_features(func, label, group, tokenizer, args):
-    # input ids
-    code_tokens = tokenizer.tokenize(str(func))[:args.block_size-3]
-    source_tokens = [tokenizer.cls_token] + code_tokens + [tokenizer.dis_token] + [tokenizer.sep_token] 
-    source_ids = tokenizer.convert_tokens_to_ids(source_tokens)
-    padding_length = args.block_size - len(source_ids)
-    source_ids += [tokenizer.pad_token_id] * padding_length
-    return InputFeatures(source_tokens, source_ids, label, group)
+#remove comments, tokenize code and extract dataflow     
+def extract_dataflow(code, parser,lang):
+    #remove comments
+    try:
+        code=remove_comments_and_docstrings(code,lang)
+    except:
+        pass    
+    #obtain dataflow
+    if lang=="php":
+        code="<?php"+code+"?>"    
+    try:
+        tree = parser[0].parse(bytes(code,'utf8'))    
+        root_node = tree.root_node  
+        tokens_index=tree_to_token_index(root_node)     
+        code=code.split('\n')
+        code_tokens=[index_to_code_token(x,code) for x in tokens_index]  
+        index_to_code={}
+        for idx,(index,code) in enumerate(zip(tokens_index,code_tokens)):
+            index_to_code[index]=(idx,code)  
+        try:
+            DFG,_=parser[1](root_node,index_to_code,{}) 
+        except:
+            DFG=[]
+        DFG=sorted(DFG,key=lambda x:x[1])
+        indexs=set()
+        for d in DFG:
+            if len(d[-1])!=0:
+                indexs.add(d[1])
+            for x in d[-1]:
+                indexs.add(x)
+        new_DFG=[]
+        for d in DFG:
+            if d[1] in indexs:
+                new_DFG.append(d)
+        dfg=new_DFG
+    except:
+        dfg=[]
+    return code_tokens,dfg
 
 def set_seed(args):
     random.seed(args.seed)
@@ -211,7 +281,7 @@ def train(args, train_dataset, model, teacher_model, tokenizer, eval_dataset, cw
          'weight_decay': args.weight_decay},
         {'params': [p for n, p in model.named_parameters() if any(nd in n for nd in no_decay)], 'weight_decay': 0.0}
     ]
-    optimizer = AdamW(optimizer_grouped_parameters, lr=args.learning_rate, eps=args.adam_epsilon)
+    optimizer = torch.optim.AdamW(optimizer_grouped_parameters, lr=args.learning_rate, eps=args.adam_epsilon)
     scheduler = get_linear_schedule_with_warmup(optimizer, num_warmup_steps=args.warmup_steps,
                                                 num_training_steps=args.max_steps)
 
@@ -239,9 +309,10 @@ def train(args, train_dataset, model, teacher_model, tokenizer, eval_dataset, cw
         tr_num = 0
         train_loss = 0
         for step, batch in enumerate(bar):
-            input_ids, labels, groups = [x.to(args.device) for x in batch]
+            source_ids, _, position_idx, attn_mask, labels, group, student_source_ids, _, student_position_idx, student_attn_mask \
+            = [x.to(args.device) for x in batch]
             model.train()
-            teacher_logits = teacher_model(input_ids=input_ids, groups=groups, labels=labels, return_logit=True)
+            teacher_logits = teacher_model(source_ids=source_ids, position_idx=position_idx, attn_mask=attn_mask, group=group, labels=labels, return_logit=True)
             soft_label = nn.functional.log_softmax(teacher_logits, dim=-1)
             probs = torch.softmax(teacher_logits, dim=-1)
             teacher_preds = torch.argmax(probs, dim=1)
@@ -252,13 +323,17 @@ def train(args, train_dataset, model, teacher_model, tokenizer, eval_dataset, cw
                         teacher_preds_one_hot.append(v[1])
             teacher_preds_one_hot = torch.tensor(teacher_preds_one_hot).float().to(args.device)
             if args.use_hard_distil:
-                loss, loss_dis = model(input_ids=input_ids, 
+                loss, loss_dis = model(source_ids=student_source_ids, 
+                                        position_idx=student_position_idx, 
+                                        attn_mask=student_attn_mask, 
                                         labels=labels, 
                                         soft_label=None,
                                         hard_label=teacher_preds_one_hot)
             else:
-                loss, loss_dis = model(input_ids=input_ids,
-                                        labels=labels,
+                loss, loss_dis = model(source_ids=student_source_ids, 
+                                        position_idx=student_position_idx, 
+                                        attn_mask=student_attn_mask, 
+                                        labels=labels, 
                                         soft_label=soft_label,
                                         hard_label=None)
             if args.n_gpu > 1:
@@ -308,7 +383,7 @@ def train(args, train_dataset, model, teacher_model, tokenizer, eval_dataset, cw
                         output_dir = os.path.join(output_dir, '{}'.format(args.model_name)) 
                         torch.save(model_to_save.state_dict(), output_dir)
                         logger.info("Saving model checkpoint to %s", output_dir)
-
+                        
 def evaluate(args, model, tokenizer, eval_dataset, eval_when_training=False):
     #build dataloader
     eval_sampler = SequentialSampler(eval_dataset)
@@ -328,9 +403,10 @@ def evaluate(args, model, tokenizer, eval_dataset, eval_when_training=False):
     y_preds=[[], [], [], [], []]  
     y_trues=[[], [], [], [], []]
     for batch in eval_dataloader:
-        input_ids, labels, groups = [x.to(args.device) for x in batch]        
+        _, _, _, _, labels, _, student_source_ids, _, student_position_idx, student_attn_mask \
+        = [x.to(args.device) for x in batch]        
         with torch.no_grad():
-            probs, betas = model(input_ids=input_ids)
+            probs, betas = model(source_ids=student_source_ids, position_idx=student_position_idx, attn_mask=student_attn_mask)
             for i in range(len(probs)):
                 y_preds[i] += list((np.argmax(probs[i].cpu().numpy(), axis=1)))
                 y_trues[i] += list((np.argmax(labels.cpu().numpy(), axis=1)))
@@ -365,7 +441,7 @@ def evaluate(args, model, tokenizer, eval_dataset, eval_when_training=False):
 
     return result
 
-def test(args, model, tokenizer, test_dataset, beta):
+def test(args, model, tokenizer, test_dataset, beta=None):
     # build dataloader
     test_sampler = SequentialSampler(test_dataset)
     test_dataloader = DataLoader(test_dataset, sampler=test_sampler, batch_size=args.eval_batch_size, num_workers=0)
@@ -384,25 +460,21 @@ def test(args, model, tokenizer, test_dataset, beta):
     y_preds=[]  
     y_trues=[]
     global BEST_BETA
-    if BEST_BETA is None:
+    if beta is not None:
         BEST_BETA = beta
     for batch in test_dataloader:
-        input_ids, labels, groups = [x.to(args.device) for x in batch]       
+        _, _, _, _, labels, _, student_source_ids, _, student_position_idx, student_attn_mask \
+        = [x.to(args.device) for x in batch]         
         with torch.no_grad():
-            probs = model(input_ids=input_ids, best_beta=BEST_BETA)            
-            y_preds += list((np.argmax(probs.cpu().numpy(), axis=1)))
+            prob = model(source_ids=student_source_ids, position_idx=student_position_idx, attn_mask=student_attn_mask, best_beta=BEST_BETA)
+            y_preds += list((np.argmax(prob.cpu().numpy(), axis=1)))
             y_trues += list((np.argmax(labels.cpu().numpy(), axis=1)))
         nb_eval_steps += 1
     # calculate scores
     acc = accuracy_score(y_trues, y_preds)
-    precision = precision_score(y_trues, y_preds, average='weighted')
-    recall = recall_score(y_trues, y_preds, average='weighted')
-    f1 = f1_score(y_trues, y_preds, average='weighted')
+
     result = {
         "test_accuracy": float(acc),
-        "test_precision": float(precision),
-        "test_recall": float(recall),
-        "test_f1": float(f1),
         "best_beta": BEST_BETA,
     }
 
@@ -461,10 +533,6 @@ def main():
 
     parser.add_argument("--evaluate_during_training", action='store_true',
                         help="Run evaluation during training at each logging step.")
-    parser.add_argument("--do_token_level_eval", default=False, action='store_true',
-                        help="Whether to do local explanation. ") 
-    parser.add_argument("--reasoning_method", default="attention", type=str,
-                        help="Should be one of 'attention', 'shap', 'lime', 'lig'")
 
     parser.add_argument("--train_batch_size", default=4, type=int,
                         help="Batch size per GPU/CPU for training.")
@@ -488,15 +556,14 @@ def main():
                         help="random seed for initialization")
     parser.add_argument('--epochs', type=int, default=1,
                         help="training epochs")
-    parser.add_argument("--dataset", default="json", type=str)
-
+    
     args = parser.parse_args()
     # Setup CUDA, GPU
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    device = torch.device("cuda:1" if torch.cuda.is_available() else "cpu")
     args.n_gpu = 1
     args.device = device
 
-    with open("../../data/big_vul/cwe_label_map.pkl", "rb") as f:
+    with open("../../data/cwe_label_map.pkl", "rb") as f:
         cwe_label_map = pickle.load(f)
     group_label_map = {"category": 0, "class": 1, "variant": 2, "base": 3, "deprecated": 4, "pillar": 5}
 
@@ -505,48 +572,43 @@ def main():
     logger.warning("device: %s, n_gpu: %s",device, args.n_gpu,)
     # Set seed
     set_seed(args)
-
+    
     tokenizer = RobertaTokenizer.from_pretrained(args.tokenizer_name)
     tokenizer.add_tokens(["<dis>"])
     tokenizer.dis_token_id = tokenizer.encode("<dis>", add_special_tokens=False)[0]
     tokenizer.dis_token = "<dis>"
 
-    codebert = RobertaModel.from_pretrained(args.model_name_or_path)
-    codebert.resize_token_embeddings(len(tokenizer))
-    cnn_model = TextCNN(roberta=codebert, 
-                        tokenizer=tokenizer,
+    pretrained_model = RobertaModel.from_pretrained(args.model_name_or_path)
+    pretrained_model.resize_token_embeddings(len(tokenizer))    
+    cnn_model = TextCNN(roberta=pretrained_model, 
                         dim_channel=100, 
                         kernel_wins=[3,4,5],
                         dropout_rate=0.1, 
-                        num_class=len(cwe_label_map),
+                        num_class=len(cwe_label_map), 
                         args=args)
-    teacher_model = CNNTeacherModel(shared_model=cnn_model,
-                            tokenizer=tokenizer,
-                            num_labels=len(cwe_label_map),
-                            args=args,
-                            hidden_size=300)    
-
-    teacher_model.load_state_dict(torch.load("./saved_models/checkpoint-best-acc/megavul.bin", map_location=args.device), strict=False)
+    teacher_model = CNNTeacherModel(shared_model=cnn_model, tokenizer=tokenizer, num_labels=len(cwe_label_map), args=args, hidden_size=300)
+    teacher_model.load_state_dict(torch.load("./saved_models/checkpoint-best-acc/cnnteacher.bin", map_location=args.device))
     teacher_model.to(args.device)
-
+    
     model = RobertaModel.from_pretrained(args.model_name_or_path)
     model.resize_token_embeddings(len(tokenizer))
-    model = StudentBERT(encoder=model, tokenizer=tokenizer, config=model.config, num_labels=len(cwe_label_map), args=args)
+    model = StudentGraphCodeBERT(encoder=model, tokenizer=tokenizer, config=model.config, num_labels=len(cwe_label_map), args=args)
     logger.info("Training/evaluation parameters %s", args)
-
+    
     # Training
     if args.do_train:
-        train_dataset = TextDataset(tokenizer, args, cwe_label_map, group_label_map, file_type='train',dataset=args.dataset)
-        eval_dataset = TextDataset(tokenizer, args, cwe_label_map, group_label_map, file_type='eval',dataset=args.dataset)
+        train_dataset = TextDataset(tokenizer, args, cwe_label_map, group_label_map, file_type='train')
+        eval_dataset = TextDataset(tokenizer, args, cwe_label_map, group_label_map, file_type='eval')
         train(args, train_dataset, model, teacher_model, tokenizer, eval_dataset, train_dataset.cwe_label_map)
     # Evaluation
     if args.do_test:
         checkpoint_prefix = f'checkpoint-best-acc/{args.model_name}'
         output_dir = os.path.join(args.output_dir, '{}'.format(checkpoint_prefix))  
-        model.load_state_dict(torch.load(output_dir, map_location=args.device),strict=False)
+        model.load_state_dict(torch.load(output_dir, map_location=args.device))
         model.to(args.device)
-        test_dataset = TextDataset(tokenizer, args, cwe_label_map, group_label_map, file_type='test',dataset=args.dataset)
-        y_trues, y_preds = test(args, model, tokenizer, test_dataset, beta=args.beta)
+        test_dataset = TextDataset(tokenizer, args, cwe_label_map, group_label_map, file_type='test')
+        y_trues, y_preds = test(args, model, tokenizer, test_dataset, beta=args.beta) 
+
 
 if __name__ == "__main__":
     main()

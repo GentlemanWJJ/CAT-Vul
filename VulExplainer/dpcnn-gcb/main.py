@@ -546,10 +546,11 @@ def evaluate(args, model, tokenizer, eval_dataset, eval_when_training=False):
             y_preds += list((np.argmax(prob.cpu().numpy(), axis=1)))
             y_trues += list((np.argmax(labels.cpu().numpy(), axis=1)))    
     # calculate scores
+    avg = "binary" if args.data_type == "vul" else "weighted"
     acc = accuracy_score(y_trues, y_preds)
-    precision = precision_score(y_trues, y_preds, average="macro")
-    recall = recall_score(y_trues, y_preds, average="macro")
-    f1 = f1_score(y_trues, y_preds, average="macro")
+    precision = precision_score(y_trues, y_preds, average=avg)
+    recall = recall_score(y_trues, y_preds, average=avg)
+    f1 = f1_score(y_trues, y_preds, average=avg)
     result = {
         "eval_acc": float(acc),
         "eval_precision": float(precision),
@@ -595,11 +596,11 @@ def test(args, model, tokenizer, test_dataset):
             y_preds += list((np.argmax(prob.cpu().numpy(), axis=1)))
             y_trues += list((np.argmax(labels.cpu().numpy(), axis=1)))
     # calculate scores
-
+    avg = "binary" if args.data_type == "vul" else "weighted"
     test_acc = round(float(accuracy_score(y_trues, y_preds)), 4)
-    test_precision = round(float(precision_score(y_trues, y_preds, average='macro')), 4)
-    test_recall = round(float(recall_score(y_trues, y_preds, average='macro')), 4)
-    test_f1 = round(float(f1_score(y_trues, y_preds, average='weighted')), 4)
+    test_precision = round(float(precision_score(y_trues, y_preds, average=avg)), 4)
+    test_recall = round(float(recall_score(y_trues, y_preds, average=avg)), 4)
+    test_f1 = round(float(f1_score(y_trues, y_preds, average=avg)), 4)
     result = {
         "test_accuracy": test_acc,
         "test_precision": test_precision,
@@ -611,17 +612,7 @@ def test(args, model, tokenizer, test_dataset):
     for key in sorted(result.keys()):
         logger.info("  %s = %s", key, str(round(result[key],4)))
 
-    # # 输出混淆矩阵
-    # cm = confusion_matrix(y_trues, y_preds)
-    # logger.info("***** Confusion Matrix *****")
-    # logger.info("\n%s", cm)
-    
-    # # 可选：保存混淆矩阵到文件
-    # cm_output_path = os.path.join(args.output_dir, "confusion_matrix.txt")
-    # with open(cm_output_path, "w") as f:
-    #     f.write("Confusion Matrix:\n")
-    #     f.write(str(cm))
-    # logger.info("Confusion matrix saved to %s", cm_output_path)
+  
 
     return y_trues, y_preds
 
@@ -711,11 +702,11 @@ def main():
     parser.add_argument("--data_type", default="cwe", type=str, help="cwe or vul")
     args = parser.parse_args()
     # Setup CUDA, GPU
-    device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+    device = torch.device("cuda:1" if torch.cuda.is_available() else "cpu")
     args.n_gpu = 1
     args.device = device
 
-    with open("../../data/big_vul/cwe_label_map.pkl", "rb") as f:
+    with open("../../data/cwe_label_map.pkl", "rb") as f:
         cwe_label_map = pickle.load(f)
     group_label_map = {"category": 0, "class": 1, "variant": 2, "base": 3, "deprecated": 4, "pillar": 5}
     # Setup logging

@@ -17,7 +17,7 @@ class Model(nn.Module):
         self.dim_channel=256
         self.hidden_size=768
         self.epsilon = getattr(args, "epsilon", 5e-5)  # FGSM/PGD扰动系数
-        self.lambda_fgsm = getattr(args, "lambda_fgsm", 0.1)  # 对抗训练损失权重
+        self.lambda_adv = getattr(args, "lambda_adv", 0.1)  # 对抗训练损失权重
         self.pgd_k = getattr(args, "pgd_k", 3)  # PGD迭代步数
         self.pgd_alpha = getattr(args, "pgd_alpha", 1e-5)  # PGD单步步长
         self.tau = getattr(args, "contrastive_tau", 0.1)  # 对比学习温度系数τ
@@ -28,12 +28,7 @@ class Model(nn.Module):
         self.padding1 = nn.ZeroPad2d((0, 0, 1, 1))  # top bottom
         self.padding2 = nn.ZeroPad2d((0, 0, 0, 1))  # bottom
         self.relu = nn.ReLU()
-        # self.fc_labels = nn.Linear(self.dim_channel, num_class)
-        # self.fc_groups = nn.Linear(self.dim_channel, 6)
-        # self.fc_labels = nn.Linear(self.dim_channel+self.hidden_size, num_class)
-        # self.fc_groups = nn.Linear(self.dim_channel+self.hidden_size, 6)
-        # self.fc_labels = nn.Linear(self.hidden_size, num_class)
-        # self.fc_groups = nn.Linear(self.hidden_size, 6)
+
         self.dropout = nn.Dropout(0.1)
         self.bn_1 = nn.BatchNorm2d(num_features=self.dim_channel)
         self.bn_2 = nn.BatchNorm2d(num_features=self.dim_channel)
@@ -162,7 +157,7 @@ class Model(nn.Module):
         loss_ctr = -mean_log_prob_pos.mean()
         return loss_ctr
 
-    def pgd_attack(self, embeddings, attn_mask, position_idx, labels, groups, hierarchical=True):
+    def pgd_attack(self, embeddings, attn_mask, position_idx, labels, groups, hierarchical, use_dpcnn):
         """
         PGD对抗攻击:多步迭代生成对抗样本
         - 初始化扰动 delta = 0
@@ -173,14 +168,13 @@ class Model(nn.Module):
         
         for _ in range(self.pgd_k):
             adv_embeddings = embeddings + delta
-            adv_features_dpcnn = self.dpcnn_forward(adv_embeddings)
+            adv_features_dpcnn = self.dpcnn_forward(adv_embeddings) if use_dpcnn else None
             adv_features_gcb = self.encoder(
                 inputs_embeds=adv_embeddings, 
                 attention_mask=attn_mask, 
                 position_ids=position_idx
             ).last_hidden_state
-            # 使用门控融合代替简单拼接
-            adv_features = self.gated_fusion(adv_features_dpcnn, adv_features_gcb[:, 0, :])
+            adv_features = self.gated_fusion(adv_features_dpcnn, adv_features_gcb[:, 0, :]) if use_dpcnn else adv_features_gcb[:, 0, :]
             adv_logits = self.fc_labels(adv_features)
             
             loss_adv = nn.CrossEntropyLoss()(adv_logits, labels)
@@ -199,23 +193,19 @@ class Model(nn.Module):
         
         return embeddings + delta
 
-    def forward(self, source_ids, position_idx, attn_mask, labels, groups, use_adversarial=True, use_contrastive=True, use_hierarchical=True, use_pgd=False):
+    def forward(self, source_ids, position_idx, attn_mask, labels, groups, use_adversarial=True, use_contrastive=False, use_hierarchical=False, use_pgd=True, use_dpcnn=True):
         """
         支持可配置的对抗训练、对比学习和层次分类。
         
         参数说明:
         - source_ids, position_idx, attn_mask: 输入特征
         - labels, groups: 标签数据
-        - use_adversarial: 是否启用对抗训练 (默认 True)
-        - use_contrastive: 是否启用对比学习 (默认 True)
-        - use_hierarchical: 是否启用层次分类 (默认 True)
-        - use_pgd: 是否使用 PGD 对抗训练 (默认 False，使用 FGSM)
-        
-        训练模式组合:
-        1. 仅基础分类: use_adversarial=False, use_contrastive=False, use_hierarchical=False
-        2. +层次分类: use_adversarial=False, use_contrastive=False, use_hierarchical=True
-        3. +对抗训练: use_adversarial=True, use_contrastive=False, use_hierarchical=True
-        4. +对比学习: use_adversarial=True, use_contrastive=True, use_hierarchical=True
+        - use_adversarial: 是否启用对抗训练
+        - use_contrastive: 是否启用对比学习 
+        - use_hierarchical: 是否启用层次分类 
+        - use_pgd: 是否使用 PGD 对抗训练 
+        - use_dpcnn: 是否融合 DPCNN 特征 
+
         """
         nodes_mask = position_idx.eq(0)
         token_mask = position_idx.ge(2)
@@ -231,10 +221,9 @@ class Model(nn.Module):
             inputs_embeddings * (~nodes_mask)[:, :, None]
             + avg_embeddings * nodes_mask[:, :, None]
         )
-        features_dpcnn = self.dpcnn_forward(embeddings)
+        features_dpcnn = self.dpcnn_forward(embeddings) if use_dpcnn else None
         features_gcb = self.encoder(inputs_embeds=embeddings, attention_mask=attn_mask, position_ids=position_idx).last_hidden_state
-        # 使用门控融合代替简单拼接
-        features = self.gated_fusion(features_dpcnn, features_gcb[:, 0, :])
+        features = self.gated_fusion(features_dpcnn, features_gcb[:, 0, :]) if use_dpcnn else features_gcb[:, 0, :]
         logits = self.fc_labels(features)
         if labels is None:
             return F.softmax(logits, dim=-1)
@@ -256,7 +245,7 @@ class Model(nn.Module):
         # 生成对抗样本
         if use_pgd:
             # PGD 对抗训练
-            adv_embeddings = self.pgd_attack(embeddings, attn_mask, position_idx, labels, groups, hierarchical=use_hierarchical)
+            adv_embeddings = self.pgd_attack(embeddings, attn_mask, position_idx, labels, groups, hierarchical=use_hierarchical, use_dpcnn=use_dpcnn)
         else:
             # FGSM 对抗训练
             grads = torch.autograd.grad(
@@ -266,10 +255,9 @@ class Model(nn.Module):
             adv_embeddings = embeddings + self.epsilon * grads / grads_norm
 
         # 对抗样本前向
-        adv_features_dpcnn = self.dpcnn_forward(adv_embeddings)
+        adv_features_dpcnn = self.dpcnn_forward(adv_embeddings) if use_dpcnn else None
         adv_features_gcb = self.encoder(inputs_embeds=adv_embeddings, attention_mask=attn_mask, position_ids=position_idx).last_hidden_state
-        # 使用门控融合代替简单拼接
-        adv_features = self.gated_fusion(adv_features_dpcnn, adv_features_gcb[:, 0, :])
+        adv_features = self.gated_fusion(adv_features_dpcnn, adv_features_gcb[:, 0, :]) if use_dpcnn else adv_features_gcb[:, 0, :]
         adv_logits = self.fc_labels(adv_features)
         loss_adv = loss_fct(adv_logits, labels)
         
@@ -283,7 +271,7 @@ class Model(nn.Module):
         if use_contrastive:
             loss_ctr = self.InfoNCE(features, adv_features, group_ids=groups if use_hierarchical else None)
             # 总损失：基础损失 + 对抗损失 + 对比学习损失
-            loss = (1 - self.lambda_fgsm) * 0.5 * (loss + loss_adv) + self.lambda_fgsm * loss_ctr
+            loss = (1 - self.lambda_adv) * 0.5 * (loss + loss_adv) + self.lambda_adv * loss_ctr
         else:
             # 仅使用基础损失和对抗损失的平均
             loss = 0.5 * (loss + loss_adv)
