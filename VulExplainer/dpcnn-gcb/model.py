@@ -193,7 +193,7 @@ class Model(nn.Module):
         
         return embeddings + delta
 
-    def forward(self, source_ids, position_idx, attn_mask, labels, groups, use_adversarial=True, use_contrastive=False, use_hierarchical=False, use_pgd=True, use_dpcnn=True):
+    def forward(self, source_ids, position_idx, attn_mask, labels, groups, use_adversarial=True, use_contrastive=True, use_hierarchical=True, use_pgd=True, use_dpcnn=True):
         """
         支持可配置的对抗训练、对比学习和层次分类。
         
