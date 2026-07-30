@@ -700,9 +700,11 @@ def main():
         "--early_stopping_patience", default=3, type=int, help="Number of evaluations after which training will stop if no improvement."
     )
     parser.add_argument("--data_type", default="cwe", type=str, help="cwe or vul")
+    parser.add_argument("--device", default="cuda:0", type=str, help="cuda or cpu")
+
     args = parser.parse_args()
     # Setup CUDA, GPU
-    device = torch.device("cuda:1" if torch.cuda.is_available() else "cpu")
+    device = torch.device(args.device if torch.cuda.is_available() else "cpu")
     args.n_gpu = 1
     args.device = device
 
