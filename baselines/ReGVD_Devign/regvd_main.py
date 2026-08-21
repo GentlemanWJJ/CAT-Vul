@@ -305,9 +305,9 @@ def test(args, model, tokenizer, test_dataset, best_threshold=0.5):
     # calculate scores
     avg = "binary" if args.data_type == "vul" else "macro"
     acc = accuracy_score(y_trues, y_preds)
-    precision = precision_score(y_trues, y_preds, average=avg)
-    recall = recall_score(y_trues, y_preds, average=avg)
-    f1 = f1_score(y_trues, y_preds, average=avg)
+    precision = precision_score(y_trues, y_preds, average=avg,pos_label=0)
+    recall = recall_score(y_trues, y_preds, average=avg,pos_label=0)
+    f1 = f1_score(y_trues, y_preds, average=avg,pos_label=0)
     result = {
         "test_accuracy": float(acc),
         "test_precision": float(precision),

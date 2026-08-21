@@ -1,11 +1,11 @@
 python main.py \
     --output_dir=./saved_models \
-    --model_name=devign6325 \
+    --model_name=reveal9112 \
     --tokenizer_name=microsoft/graphcodebert-base \
     --model_name_or_path=microsoft/graphcodebert-base \
-    --train_data_file=../../data/devign/train.json \
-    --eval_data_file=../../data/devign/val.json \
-    --test_data_file=../../data/devign/test.json \
+    --train_data_file=../../data/reveal/train.json \
+    --eval_data_file=../../data/reveal/val.json \
+    --test_data_file=../../data/reveal/test.json \
     --device cuda:1 \
     --data_type=vul \
     --do_test \

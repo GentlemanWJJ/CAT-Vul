@@ -4,10 +4,9 @@ python regvd_main.py \
     --model_name=devign_model.bin \
     --tokenizer_name=microsoft/graphcodebert-base \
     --model_name_or_path=microsoft/graphcodebert-base \
-    --train_data_file=../../data/diversevul/train.json \
-    --eval_data_file=../../data/diversevul/val.json \
-    --test_data_file=../../data/diversevul/test.json \
-    --do_train \
+    --train_data_file=../../data/reveal/train.json \
+    --eval_data_file=../../data/reveal/val.json \
+    --test_data_file=../../data/reveal/test.json \
     --do_test \
     --data_type=vul \
     --block_size 512 \

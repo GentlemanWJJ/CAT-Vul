@@ -278,9 +278,9 @@ def test(args, model, tokenizer, test_dataset):
         nb_eval_steps += 1
     # calculate scores
     acc = accuracy_score(y_trues, y_preds)
-    precision = precision_score(y_trues, y_preds, average="weighted")
-    recall = recall_score(y_trues, y_preds, average="weighted")
-    f1 = f1_score(y_trues, y_preds, average="weighted")
+    precision = precision_score(y_trues, y_preds, average="weighted",pos_label=0)
+    recall = recall_score(y_trues, y_preds, average="weighted",pos_label=0)
+    f1 = f1_score(y_trues, y_preds, average="weighted",pos_label=0)
     result = {
         "test_accuracy": float(acc),
         "test_precision": float(precision),

@@ -598,9 +598,9 @@ def test(args, model, tokenizer, test_dataset):
     # calculate scores
     avg = "binary" if args.data_type == "vul" else "weighted"
     test_acc = round(float(accuracy_score(y_trues, y_preds)), 4)
-    test_precision = round(float(precision_score(y_trues, y_preds, average=avg)), 4)
-    test_recall = round(float(recall_score(y_trues, y_preds, average=avg)), 4)
-    test_f1 = round(float(f1_score(y_trues, y_preds, average=avg)), 4)
+    test_precision = round(float(precision_score(y_trues, y_preds, average=avg,pos_label=0)), 4)
+    test_recall = round(float(recall_score(y_trues, y_preds, average=avg,pos_label=0)), 4)
+    test_f1 = round(float(f1_score(y_trues, y_preds, average=avg,pos_label=0)), 4)
     result = {
         "test_accuracy": test_acc,
         "test_precision": test_precision,
@@ -612,7 +612,6 @@ def test(args, model, tokenizer, test_dataset):
     for key in sorted(result.keys()):
         logger.info("  %s = %s", key, str(round(result[key],4)))
 
-  
 
     return y_trues, y_preds
 
