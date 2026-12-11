@@ -1,17 +1,19 @@
 python codebert_main.py \
     --output_dir=./saved_models \
-    --model_name=model.bin \
+    --model_name=0.5567349926793558 \
     --tokenizer_name=microsoft/codebert-base \
     --model_name_or_path=microsoft/codebert-base \
-    --train_data_file=../../data/big_vul/train.csv \
-    --eval_data_file=../../data/big_vul/val.csv \
-    --test_data_file=../../data/big_vul/test.csv \
+    --train_data_file=../../data/devign/train.json \
+    --eval_data_file=../../data/devign/val.json \
+    --test_data_file=../../data/devign/test.json \
+    --dataset=json \
+    --data_type=vul \
     --do_test \
     --block_size 512 \
-    --epochs 50 \
-    --train_batch_size 16 \
-    --eval_batch_size 16 \
-    --learning_rate 2e-5 \
+    --epochs 20 \
+    --train_batch_size 32 \
+    --eval_batch_size 32 \
+    --learning_rate 1e-4 \
     --max_grad_norm 1.0 \
     --evaluate_during_training \
-    --seed 123456  2>&1
+    --seed 123456  2>&1 | tee train.log

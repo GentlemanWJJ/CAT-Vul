@@ -1,6 +1,6 @@
 python codebert_main.py \
     --output_dir=./saved_models \
-    --model_name=model.bin \
+    --model_name=0.5567349926793558 \
     --tokenizer_name=microsoft/codebert-base \
     --model_name_or_path=microsoft/codebert-base \
     --train_data_file=../../data/devign/train.json \

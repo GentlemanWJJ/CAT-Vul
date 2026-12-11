@@ -2,7 +2,7 @@ import torch
 import torch.nn as nn
 from torch.nn import CrossEntropyLoss
 from transformers import RobertaForSequenceClassification
-from focal_loss import FocalLoss
+
 
 class RobertaClassificationHead(nn.Module):
     """Head for sentence-level classification tasks."""

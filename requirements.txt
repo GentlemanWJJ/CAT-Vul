@@ -1,10 +1,22 @@
-transformers==4.19.1
-torch==1.10.2
-numpy==1.22.3
-tqdm==4.62.3
-pandas==1.4.1
-datasets==2.0.0
-gdown==4.5.1
-scikit-learn==1.1.2
-tree-sitter==0.20.0
-argparse==1.4.0
+# Python 3.10 (tested with 3.10.19)
+# Install: pip install -r requirements.txt
+# If you need a specific CUDA build of PyTorch, install torch first following
+# the command on https://pytorch.org, then install the remaining packages.
+
+# Deep learning
+torch==2.9.0
+transformers==4.56.0
+
+# Data processing / metrics
+numpy==2.0.1
+pandas==2.3.3
+scipy==1.15.3
+scikit-learn==1.7.2
+
+# Code parsing
+# NOTE: keep tree-sitter < 0.21. parser/my-languages.so is loaded with the
+# legacy Language(lib_path, language) API, only available in 0.19/0.20.
+tree-sitter==0.19.0
+
+# Utilities
+tqdm==4.67.1
