@@ -16,15 +16,16 @@ conda env create -f environment.yml
 
 ## 数据
 
-将数据放在 `data/<数据集>/{train,val,test}.json`，每条记录格式：
+从github仓库的release中下载data压缩包，解压到项目根目录
+
+数据放在 `data/<数据集>/{train,val,test}.json`，每条记录格式：
 
 ```json
 {"func": "源码", "cwe": "CWE-119", "vul": "0"}
 ```
 
-- `--data_type cwe`： 分类；`--data_type vul`：检测
-- vul数据集：devign、reveal、bigvul
-- cwe数据集：bigvul、diversevul、megavul
+- 检测数据集：devign、reveal、bigvul
+- 分类数据集：bigvul、diversevul、megavul
 - 原始数据处理：各数据集目录下的 `dataset_process.py` 与 `dataset_split.py`
 
 ## 训练
@@ -34,13 +35,15 @@ cd code
 bash train.sh
 ```
 
+运行脚本前注意设置`--data_type cwe`： 分类；`--data_type vul`：检测
+
+训练按验证 F1值保存为 saved_models/<F1></f1>*.bin
+
 ## 测试
 
 ```bash
 cd code
 bash test.sh
 ```
-
-训练按验证集 F1保存为 `saved_models/<F1>.bin`
 
 测试前将 `test.sh` 中的 `--model_name` 改为模型名。
