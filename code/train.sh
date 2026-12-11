@@ -1,10 +1,4 @@
 #!/bin/bash
-# ============================================================
-# VulExplainer 训练脚本
-# 用法：在 code/ 目录下执行  bash train.sh
-# 任务：Big-Vul CWE 细粒度分类（44 类）
-# 日志：train.log；checkpoint：saved_models/<验证集F1四位小数>.bin（如 0.8032.bin）
-# ============================================================
 
 ARGS=(
     # ---------- 输出与预训练模型 ----------
@@ -33,7 +27,7 @@ ARGS=(
 
     # ---------- 训练超参数 ----------
     --learning_rate 5e-5                           # 学习率
-    --epochs 20                                    # 最大训练轮数
+    --epochs 50                                    # 最大训练轮数
     --early_stopping_patience 10                   # 早停次数
     --block_size 512                               # 输入最大长度
     --train_batch_size 32                          # 训练批大小

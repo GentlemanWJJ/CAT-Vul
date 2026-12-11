@@ -46,6 +46,7 @@ wandb/
 # ---------- 数据 / 第三方代码 / 本地配置 ----------
 data/
 baselines
+.vscode
 .claude
 code/saved_models/
 code/result

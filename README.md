@@ -22,7 +22,7 @@ conda env create -f environment.yml
 {"func": "源码", "cwe": "CWE-119", "vul": "0"}
 ```
 
-- `--data_type cwe`： CWE 多分类；`--data_type vul`：检测二分类
+- `--data_type cwe`： 分类；`--data_type vul`：检测
 - vul数据集：devign、reveal、bigvul
 - cwe数据集：bigvul、diversevul、megavul
 - 原始数据处理：各数据集目录下的 `dataset_process.py` 与 `dataset_split.py`
